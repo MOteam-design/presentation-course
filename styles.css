@@ -85,7 +85,7 @@ img{max-width:100%}
 .top-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--sky));border-radius:99px;transition:width .3s}
 .top-percent{font-family:var(--display);font-weight:800;font-size:12px;color:var(--accent-deep);min-width:34px;text-align:right}
 .icon-btn{border:1px solid var(--line);background:#fff;border-radius:10px;width:38px;height:38px;display:none;align-items:center;justify-content:center;font-size:18px;cursor:pointer;color:var(--ink)}
-.content{max-width:1320px;margin:0;padding:26px 32px 70px}
+.content{max-width:1320px;margin:0;padding:26px 32px 40px}
 
 /* ---------- lesson hero ---------- */
 .lesson-hero{background:linear-gradient(135deg,#F0FDFA 0%,#FFFFFF 55%,#FEF3C7 100%);border:1px solid var(--line);border-radius:24px;padding:26px 28px;box-shadow:var(--shadow);position:relative;overflow:hidden}
@@ -100,8 +100,8 @@ img{max-width:100%}
 .hero-note{margin-top:12px;font-size:13px;color:var(--muted);max-width:760px}
 
 /* ---------- старт ---------- */
-.start-page{display:flex;flex-direction:column;gap:18px}
-.start-hero{position:relative;overflow:hidden;background:linear-gradient(135deg,#F0FDFA 0%,#FFFFFF 58%,#FFFBEB 100%);border:1px solid var(--line);border-radius:26px;padding:30px 32px;box-shadow:var(--shadow);display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:30px;align-items:center}
+.start-page{display:flex;flex-direction:column;gap:14px}
+.start-hero{position:relative;overflow:hidden;background:linear-gradient(135deg,#F0FDFA 0%,#FFFFFF 58%,#FFFBEB 100%);border:1px solid var(--line);border-radius:26px;padding:26px 30px;box-shadow:var(--shadow);display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:24px;align-items:center}
 .start-hero::after{content:'';position:absolute;right:-40px;top:-70px;width:220px;height:220px;border-radius:50%;background:var(--amber);opacity:.10}
 .start-copy{position:relative;z-index:1;min-width:0}
 .start-copy h1{font-size:clamp(34px,4.6vw,56px);max-width:760px}
@@ -128,13 +128,12 @@ img{max-width:100%}
 .outcome-num{font-family:var(--display);font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--muted)}
 .start-outcome h3{font-size:18px;margin-top:4px}
 .start-outcome p{font-size:12.5px;line-height:1.4;color:var(--muted);margin-top:5px}
-.start-steps{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px 22px;box-shadow:0 8px 26px rgba(15,23,42,.05)}
-.start-steps h2{font-size:23px;margin-bottom:12px}
-.start-step{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
-.start-step:first-of-type{border-top:0}
-.start-step>b{width:28px;height:28px;border-radius:9px;background:#F0FDFA;color:var(--accent-deep);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:12px;flex:none}
-.start-step h3{font-size:15px}
-.start-step p{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.4}
+.start-steps{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px 18px;box-shadow:0 8px 26px rgba(15,23,42,.05);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.start-steps h2{grid-column:1/-1;font-size:21px;margin-bottom:2px}
+.start-step{display:flex;gap:10px;align-items:flex-start;padding:12px 13px;border:1px solid var(--line);border-radius:13px;background:#F8FAFC}
+.start-step>b{width:26px;height:26px;border-radius:8px;background:#F0FDFA;color:var(--accent-deep);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:12px;flex:none}
+.start-step h3{font-size:14px;line-height:1.2}
+.start-step p{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.35}
 
 /* ---------- sections ---------- */
 .section{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 24px;box-shadow:0 8px 26px rgba(15,23,42,.05);margin-top:18px}
@@ -386,6 +385,7 @@ img{max-width:100%}
   .start-hero{grid-template-columns:1fr;padding:24px 20px;gap:10px}
   .start-poster{display:none}
   .start-outcomes{grid-template-columns:1fr}
+  .start-steps{grid-template-columns:1fr}
 }
 @media (max-width:560px){
   body{font-size:15px}
@@ -401,5 +401,6 @@ img{max-width:100%}
   .section-nav .btn{width:100%}
 }
 /* Крупнее на широких экранах: при 100% вёрстка не должна выглядеть мелкой. */
-@media (min-width:1600px){ html{zoom:1.1} }
-@media (min-width:1900px){ html{zoom:1.2} }
+@media (min-width:1600px){ html{zoom:1.1} body,.main{min-height:calc(100vh / 1.1)} }
+@media (min-width:1900px){ html{zoom:1.2} body,.main{min-height:calc(100vh / 1.2)} }
+
