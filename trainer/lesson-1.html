@@ -76,19 +76,17 @@ body.embed[data-screen="level3"] .l3-grid{margin-top:12px}
   body.embed[data-screen="feedback"] .verdict-icon{font-size:30px}
   body.embed[data-screen="feedback"] .verdict h1{font-size:clamp(19px,2.2vw,26px);margin:0}
   body.embed[data-screen="feedback"] .verdict p{display:none}
-  body.embed[data-screen="feedback"] .fb-viewer{flex:1;min-height:0;display:flex;flex-direction:column}
-  body.embed[data-screen="feedback"] .fb-tabs{flex:none}
-  body.embed[data-screen="feedback"] .fb-compare{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
+  body.embed[data-screen="feedback"] .fb-compare{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch;max-width:1400px;width:100%;margin:0 auto}
   body.embed[data-screen="feedback"] .fb-compare>div{display:flex;flex-direction:column;min-height:0}
-  body.embed[data-screen="feedback"] .fb-single{flex:1;min-height:0;display:flex;flex-direction:column;max-width:none;width:min(100%,1100px);margin:0 auto}
-  body.embed[data-screen="feedback"] .fb-col-head{flex:none;margin:0 0 5px}
-  body.embed[data-screen="feedback"] .fb-slide{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px}
-  body.embed[data-screen="feedback"] .fb-slide .slide{width:100%;height:auto;max-width:100%;max-height:100%;aspect-ratio:16/9}
-  body.embed[data-screen="feedback"] .fb-why{flex:none;margin-top:8px;padding:10px 14px}
-  body.embed[data-screen="feedback"] .fb-why .eyebrow{margin-bottom:2px}
-  body.embed[data-screen="feedback"] .fb-why p{font-size:15px;line-height:1.4;margin:0}
+  body.embed[data-screen="feedback"] .fb-single{flex:1;min-height:0;display:flex;flex-direction:column;max-width:720px;width:100%;margin:0 auto}
+  body.embed[data-screen="feedback"] .fb-col-head{flex:none;margin:0 0 4px;font-size:11px}
+  body.embed[data-screen="feedback"] .fb-slide{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px;container-type:size}
+  body.embed[data-screen="feedback"] .fb-slide .slide{width:min(100%,calc(100cqh * 16 / 9));height:auto;max-width:100%;max-height:none;aspect-ratio:16/9}
+  body.embed[data-screen="feedback"] .fb-why{flex:none;margin-top:6px;padding:8px 12px}
+  body.embed[data-screen="feedback"] .fb-why .eyebrow{margin-bottom:1px;font-size:10px}
+  body.embed[data-screen="feedback"] .fb-why p{font-size:13px;line-height:1.35;margin:0}
   body.embed[data-screen="feedback"] .fb-why .progress-note{display:none}
-  body.embed[data-screen="feedback"] .footer{flex:none;margin-top:6px;padding-top:8px}
+  body.embed[data-screen="feedback"] .footer{flex:none;margin-top:5px;padding-top:6px}
 }
 .selected-tools{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 .zoom-link{border:1px solid #99F6E4;background:#F0FDFA;color:var(--accent-ink);border-radius:7px;padding:4px 8px;font:700 11px/1 var(--body);cursor:pointer;white-space:nowrap}
@@ -622,15 +620,11 @@ function renderFeedback() {
   const verdict = ok
     ? `<div class="verdict ok"><div class="verdict-icon">👍</div><div><div class="verdict-kicker">Верно</div><h1>Точно! Это лучший слайд</h1><p>Структура помогает понять мысль за пару секунд.</p></div></div>`
     : `<div class="verdict no"><div class="verdict-icon">👎</div><div><div class="verdict-kicker">Неверно</div><h1>Это не лучший слайд</h1><p>Сейчас покажу, что с ним не так и какой слайд справляется лучше.</p></div></div>`;
-  const tab = state.fbTab === 'chosen' ? 'chosen' : 'correct';
   const comparison = ok
     ? `<div class="fb-single"><div class="fb-col-head good">✅ Твой ответ — верный</div><div class="fb-slide correct">${renderSlide(correct)}</div></div>`
-    : `<div class="fb-viewer">
-         <div class="fb-tabs" role="tablist">
-           <button class="fb-tab ${tab === 'correct' ? 'on' : ''}" data-action="fbTab" data-tab="correct" role="tab" aria-selected="${tab === 'correct'}">✅ Правильный ответ</button>
-           <button class="fb-tab ${tab === 'chosen' ? 'on' : ''}" data-action="fbTab" data-tab="chosen" role="tab" aria-selected="${tab === 'chosen'}">❌ Твой выбор</button>
-         </div>
-         <div class="fb-single"><div class="fb-slide ${tab === 'correct' ? 'correct' : 'wrong'}">${renderSlide(tab === 'correct' ? correct : chosen)}</div></div>
+    : `<div class="fb-compare">
+         <div><div class="fb-col-head bad">❌ Твой выбор</div><div class="fb-slide wrong">${renderSlide(chosen)}</div></div>
+         <div><div class="fb-col-head good">✅ Правильный ответ</div><div class="fb-slide correct">${renderSlide(correct)}</div></div>
        </div>`;
   app.innerHTML = `
     <div class="fb ${ok ? 'ok' : 'no'}">

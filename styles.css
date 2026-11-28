@@ -189,7 +189,9 @@ img{max-width:100%}
 .attempt-chip.pass{background:var(--good-bg);border-color:#BBF7D0;color:var(--good)}
 .attempt-chip.fail{background:var(--bad-bg);border-color:#FECACA;color:var(--bad)}
 .trainer-stage{margin-top:14px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 10px 28px rgba(15,23,42,.06)}
-.trainer-stage iframe{display:block;width:100%;height:min(88vh,900px);min-height:680px;border:0;background:#fff}
+.trainer-stage iframe{display:block;width:100%;height:calc(100vh - 350px);min-height:420px;max-height:760px;border:0;background:#fff}
+@media (min-width:1600px){ .trainer-stage iframe{height:calc(100vh / 1.1 - 350px)} }
+@media (min-width:1900px){ .trainer-stage iframe{height:calc(100vh / 1.2 - 350px)} }
 .trainer-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;background:#F8FAFC;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted);flex-wrap:wrap}
 .trainer-bar b{color:var(--ink)}
 .result-card{border-radius:16px;padding:18px 18px;margin-top:10px;border:1px solid}
@@ -277,7 +279,7 @@ img{max-width:100%}
 .upload-preview img{max-width:150px;max-height:110px;border-radius:6px;display:block}
 .upload-preview b{font-size:12px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .upload-preview small{color:var(--muted);font-size:11px}
-.upload-fields{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin:9px 0}
+.upload-fields{display:grid;grid-template-columns:1fr;gap:8px;margin:9px 0}
 .curator-input,.curator-note{width:100%;border:1px solid var(--line-strong);border-radius:10px;padding:9px 10px;font:inherit;font-size:12.5px;color:var(--ink);background:#fff}
 .curator-note{min-height:58px;resize:vertical}
 .curator-input:focus,.curator-note:focus{outline:2px solid #DDD6FE;border-color:var(--violet)}
@@ -400,7 +402,24 @@ img{max-width:100%}
   .row .btn{width:auto}
   .section-nav .btn{width:100%}
 }
+/* знакомство и имя ученика */
+.student-gate{position:fixed;inset:0;z-index:200;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px}
+.student-card{width:min(540px,100%);background:#fff;border:1px solid var(--line);border-radius:24px;padding:28px 28px 24px;box-shadow:0 30px 80px rgba(15,23,42,.28)}
+.student-card h1{font-size:34px;margin:6px 0 8px}
+.student-card p{font-size:14px;line-height:1.5;color:var(--muted);margin:0 0 16px}
+.student-card input{width:100%;border:1px solid var(--line-strong);border-radius:12px;padding:12px 14px;font:inherit;font-size:16px;color:var(--ink);background:#fff;margin-bottom:10px}
+.student-card input:focus{outline:2px solid #99F6E4;border-color:var(--accent)}
+.student-card .btn{width:100%}
+.student-card small{display:block;margin-top:10px;font-size:11.5px;line-height:1.4;color:var(--muted)}
+.start-student{margin-top:9px;font-size:12px;color:var(--muted)}
+.start-student b{color:var(--ink)}
+.link-btn{border:0;background:none;color:var(--accent-deep);font:700 12px var(--display);cursor:pointer;padding:0 3px;text-decoration:underline}
+.link-btn:hover{color:var(--accent)}
+.upload-student{font-size:12px;color:var(--muted);margin:2px 0 8px}
+.upload-student b{color:var(--ink)}
+
 /* Крупнее на широких экранах: при 100% вёрстка не должна выглядеть мелкой. */
 @media (min-width:1600px){ html{zoom:1.1} body,.main{min-height:calc(100vh / 1.1)} }
 @media (min-width:1900px){ html{zoom:1.2} body,.main{min-height:calc(100vh / 1.2)} }
+
 

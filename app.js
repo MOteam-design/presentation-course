@@ -33,6 +33,65 @@ function fmtTime(seconds) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+/* ---------- ученик ---------- */
+const STUDENT_KEY = 'slide-patrol-student-v1';
+let student = loadStudent();
+function loadStudent() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STUDENT_KEY) || 'null');
+    if (s && s.name) return s;
+  } catch (e) {}
+  return null;
+}
+function storeStudent(s) {
+  student = s;
+  try { localStorage.setItem(STUDENT_KEY, JSON.stringify(s)); } catch (e) {}
+}
+function newStudentId() {
+  return 'u-' + Math.random().toString(36).slice(2, 7) + Date.now().toString(36).slice(-4);
+}
+function ensureStudentGate() {
+  if (student || state.curator) return;
+  openStudentGate();
+}
+function openStudentGate() {
+  if (document.getElementById('studentGate')) return;
+  const el = document.createElement('div');
+  el.id = 'studentGate';
+  el.className = 'student-gate';
+  el.innerHTML = `<div class="student-card" role="dialog" aria-modal="true" aria-labelledby="studentGateTitle">
+    <div class="eyebrow">Патруль слайдов · знакомство</div>
+    <h1 id="studentGateTitle">Как тебя зовут?</h1>
+    <p>Имя нужно куратору: он проверяет работы и должен знать, чья это. Номер ученика присвоится автоматически — его увидишь ты и куратор.</p>
+    <input id="studentName" maxlength="40" placeholder="Имя" autocomplete="off" value="${esc(student ? student.name : '')}">
+    <button class="btn primary" data-action="saveStudent">${student ? 'Сохранить имя' : 'Начать курс'} →</button>
+    <small>Имя и номер сохранятся в этом браузере. Позже имя можно сменить.</small>
+  </div>`;
+  document.body.appendChild(el);
+  const input = document.getElementById('studentName');
+  input.focus();
+  input.select();
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); saveStudentProfile(); }
+  });
+}
+function saveStudentProfile() {
+  const input = document.getElementById('studentName');
+  const name = (input ? input.value : '').trim().replace(/\s+/g, ' ');
+  if (name.length < 2) { toast('Напиши имя — хотя бы две буквы.'); if (input) input.focus(); return; }
+  const isNew = !student;
+  const s = {
+    name,
+    id: student ? student.id : newStudentId(),
+    createdAt: student ? student.createdAt : new Date().toISOString()
+  };
+  storeStudent(s);
+  const gate = document.getElementById('studentGate');
+  if (gate) gate.remove();
+  render();
+  toast(isNew ? `Привет, ${name}! Твой номер ученика: ${s.id}` : 'Имя обновлено.');
+}
+
 /* ---------- прогресс ---------- */
 let progress = loadProgress();
 function blankLesson() {
@@ -172,6 +231,7 @@ const sidebar = document.getElementById('sidebar');
 const backdrop = document.getElementById('backdrop');
 
 function render() {
+  ensureStudentGate();
   renderNav();
   if (state.curator) {
     renderTop(null);
@@ -287,6 +347,7 @@ function renderContentStart() {
           ${last && !allDone ? '<button class="btn ghost" data-action="begin">Начать с начала</button>' : ''}
         </div>
         ${last ? `<p class="start-return">Ты остановился на: занятие ${lastLesson.num} · ${esc(lastSection)}. Продолжим с этого места.</p>` : ''}
+        <p class="start-student">Ученик: <b>${esc(student ? student.name : '')}</b> · № ${esc(student ? student.id : '')} <button class="link-btn" data-action="renameStudent">сменить имя</button></p>
       </div>
       <div class="start-poster" aria-hidden="true">
         <img src="assets/logo.svg" alt="">
@@ -363,7 +424,7 @@ function renderCuratorReview(lesson, sub) {
       <div class="curator-work">
         <div class="curator-file" data-curator-file="${esc(sub.id)}" data-file-type="${esc(sub.fileType)}">
           <span class="submission-file-icon">${sub.fileType === 'application/pdf' ? '📄' : '🖼'}</span>
-          <div><b>${esc(sub.fileName)}</b><small>${esc(sub.student)} · ${fileKind(sub.fileType)} · ${Math.round((sub.fileSize || 0) / 1024)} КБ</small><span class="submission-loading">Загружаем превью…</span></div>
+          <div><b>${esc(sub.fileName)}</b><small>${esc(sub.student)}${sub.studentId ? ` · № ${esc(sub.studentId)}` : ''} · ${fileKind(sub.fileType)} · ${Math.round((sub.fileSize || 0) / 1024)} КБ</small><span class="submission-loading">Загружаем превью…</span></div>
         </div>
         ${sub.note ? `<p class="submission-note">«${esc(sub.note)}»</p>` : ''}
         <div class="curator-rubric">
@@ -871,7 +932,7 @@ function renderCuratorBox(lesson) {
     </div>
     ${sub ? `<div class="submission-box">
       ${renderSubmissionFile(sub)}
-      ${sub.student ? `<p class="submission-meta">Ученик: <b>${esc(sub.student)}</b></p>` : ''}
+      ${sub.student ? `<p class="submission-meta">Ученик: <b>${esc(sub.student)}</b>${sub.studentId ? ` · № ${esc(sub.studentId)}` : ''}</p>` : ''}
       ${sub.note ? `<p class="submission-note">«${esc(sub.note)}»</p>` : ''}
       ${sub.feedback ? `<div class="curator-feedback"><b>Комментарий куратора</b><p>${nl2br(sub.feedback)}</p></div>` : ''}
       <div class="submission-actions">
@@ -882,6 +943,7 @@ function renderCuratorBox(lesson) {
     </div>` : ''}
     ${canUpload ? `<div class="upload-box">
       ${revise ? '<p class="upload-hint">Исправь работу и прикрепи новый файл.</p>' : ''}
+      <p class="upload-student">Работа уйдёт от имени <b>${esc(student ? student.name : 'Ученик')}</b> · № ${esc(student ? student.id : '—')}</p>
       <label class="upload-zone" for="hwFile">
         <input type="file" id="hwFile" accept="image/*,.pdf" hidden>
         <span class="upload-plus">＋</span>
@@ -889,7 +951,6 @@ function renderCuratorBox(lesson) {
       </label>
       <div id="uploadPreview">${uploadPreview}</div>
       <div class="upload-fields">
-        <input id="hwStudentName" class="curator-input" maxlength="60" placeholder="Как тебя зовут" value="${esc(sub && sub.student ? sub.student : '')}">
         <textarea id="hwFileNote" class="curator-note" maxlength="500" placeholder="Что важно проверить? Например: «Я не уверен, что заголовок — мысль»">${esc(sub && sub.note ? sub.note : '')}</textarea>
       </div>
       <button class="btn primary" data-action="submitHomework">Отправить куратору →</button>
@@ -1000,7 +1061,7 @@ function renderHomework(lesson) {
   return `<section class="section">
     <div class="section-head">
       <div><div class="eyebrow">Домашнее задание · занятие ${lesson.num}</div><h2>${esc(lesson.homework.intro)}</h2>
-      <p>Отмечай пункты по мере выполнения. Заметки сохраняются в браузере.</p></div>
+      <p>Отмечай пункты по мере выполнения.</p></div>
       <span class="chip ${approved ? 'good' : ''}">${doneCount} из ${lesson.homework.tasks.length}${sub ? ' · ' + statusText(sub.status) : ''}</span>
     </div>
     ${renderTopicChoices(lesson)}
@@ -1008,11 +1069,7 @@ function renderHomework(lesson) {
       <input type="checkbox" data-hw="${i}" ${h.tasks[i] ? 'checked' : ''}>
       <span>${esc(task)}</span>
     </label>`).join('')}
-    <div class="notes">
-      <label for="hwNotes">Мои заметки</label>
-      <textarea id="hwNotes" placeholder="Что уже сделано, что осталось, какие слайды готовы...">${esc(h.notes || '')}</textarea>
-    </div>
-    ${lesson.homework.template ? `<a class="hw-link" href="${esc(lesson.homework.template)}" download>${lesson.homework.topics ? 'Скачать критерии (DOCX)' : 'Скачать шаблон и критерии (DOCX)'}</a>` : ''}
+    ${lesson.homework.template ? `<a class="hw-link" href="${esc(lesson.homework.template)}" download>Справочная информация и подсказка — посмотри ещё раз, если забыл, как делать (DOCX)</a>` : ''}
     ${renderCuratorBox(lesson)}
     <div class="section-nav">
       <span class="hint">${nextHint}</span>
@@ -1029,16 +1086,6 @@ function renderHomework(lesson) {
 }
 
 function attachHomeworkEvents(lesson) {
-  const ta = document.getElementById('hwNotes');
-  if (ta) {
-    ta.addEventListener('input', () => {
-      clearTimeout(state.notesTimer);
-      state.notesTimer = setTimeout(() => {
-        lessonRec(lesson.id).homework.notes = ta.value;
-        saveProgress();
-      }, 350);
-    });
-  }
   const file = document.getElementById('hwFile');
   if (file) {
     file.addEventListener('change', async () => {
@@ -1123,7 +1170,8 @@ async function submitHomework() {
   const lesson = findLesson(state.current.lesson);
   const h = lessonRec(lesson.id).homework;
   if (!state.pendingUpload) { toast('Сначала выбери файл со слайдом.'); return; }
-  const student = (document.getElementById('hwStudentName')?.value || '').trim();
+  const studentName = student ? student.name : 'Ученик';
+  const studentId = student ? student.id : '';
   const note = (document.getElementById('hwFileNote')?.value || '').trim();
   const upload = state.pendingUpload;
   if (CURATOR_API()) {
@@ -1133,7 +1181,8 @@ async function submitHomework() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           access_code: CURATOR_ACCESS(),
-          student: student || 'Ученик',
+          student: studentName,
+          student_id: studentId,
           lesson_id: lesson.id,
           lesson_title: lesson.title,
           note,
@@ -1146,7 +1195,7 @@ async function submitHomework() {
       if (!r.ok) throw new Error(data.error || 'Не удалось отправить работу');
       h.submission = {
         id: data.id, remoteId: data.id, remote: true,
-        student: student || 'Ученик', fileName: upload.name,
+        student: studentName, studentId, fileName: upload.name,
         fileType: upload.type, fileSize: upload.size,
         note, status: data.status || 'pending', feedback: '', submittedAt: new Date().toISOString(), reviewedAt: null
       };
@@ -1166,7 +1215,7 @@ async function submitHomework() {
   try { await saveCuratorFile(id, upload); }
   catch (e) { toast('Не удалось сохранить файл в браузере. Попробуй файл поменьше.'); return; }
   h.submission = {
-    id, student: student || 'Ученик', fileName: upload.name,
+    id, student: studentName, studentId, fileName: upload.name,
     fileType: upload.type, fileSize: upload.size,
     note, status: 'pending', feedback: '', submittedAt: new Date().toISOString(), reviewedAt: null
   };
@@ -1251,7 +1300,9 @@ document.addEventListener('click', (e) => {
   const actionEl = e.target.closest('[data-action]');
   if (!actionEl) return;
   const a = actionEl.dataset.action;
-  if (a === 'start') {
+  if (a === 'saveStudent') saveStudentProfile();
+  else if (a === 'renameStudent') openStudentGate();
+  else if (a === 'start') {
     e.preventDefault();
     openStart(true);
   }
