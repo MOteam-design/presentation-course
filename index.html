@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Презентация, которую досмотрят — курс</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Lora:ital,wght@0,500;0,600;1,500&display=swap">
+<link rel="stylesheet" href="styles.css?v=8">
+</head>
+<body>
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="#/start" data-action="start" data-nav="brand">
+    <img src="assets/logo.svg" alt="">
+    <span>
+      <b>Патруль слайдов</b>
+      <small>Презентация, которую досмотрят</small>
+    </span>
+  </a>
+
+  <div class="progress-card">
+    <div class="progress-top"><span>Прогресс курса</span><b id="progressLabel">0%</b></div>
+    <div class="progress-track"><i id="progressBar"></i></div>
+    <small id="progressHint">Начни с первого занятия</small>
+  </div>
+
+  <nav class="lesson-nav" id="lessonNav" aria-label="Занятия курса"></nav>
+
+  <div class="sidebar-footer">
+    <span>Прогресс сохраняется в браузере</span>
+    <button class="curator-link" data-action="openCurator">Кабинет куратора</button>
+  </div>
+</aside>
+
+<div class="backdrop" id="backdrop"></div>
+
+<main class="main">
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Открыть меню">☰</button>
+    <div class="crumbs" id="crumbs">Курс</div>
+    <div class="top-progress"><i id="topBar"></i></div>
+    <span class="top-percent" id="topPercent">0%</span>
+  </header>
+  <div class="content" id="content"></div>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="curator-config.js?v=2"></script>
+<script src="course-data.js?v=3"></script>
+<script src="app.js?v=9"></script>
+</body>
+</html>

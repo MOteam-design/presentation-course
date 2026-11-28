@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Патруль слайдов — тренажёры занятий 2–5</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Lora:ital,wght@0,500;0,600;1,500&display=swap">
+<link rel="stylesheet" href="trainer-lessons.css?v=9">
+</head>
+<body>
+<header class="top">
+  <img src="logo.svg" alt="Патруль слайдов">
+  <div>
+    <div class="brand">Патруль слайдов</div>
+    <div class="crumb">Тренажёры · занятия 2–5</div>
+  </div>
+  <a class="btn small home" href="index.html">К занятиям</a>
+</header>
+
+<main id="app" aria-live="polite"></main>
+
+<div class="zoom-modal" id="zoomModal" hidden>
+  <div class="zoom-card" role="dialog" aria-modal="true" aria-label="Крупный просмотр слайда">
+    <button class="zoom-close" data-action="zoomClose" aria-label="Закрыть">×</button>
+    <div class="zoom-head"><span id="zoomLabel">Вариант</span><span class="zoom-hint">Рассмотри детали</span></div>
+    <div class="zoom-content" id="zoomContent"></div>
+    <div class="zoom-actions">
+      <button class="btn primary" data-action="zoomPick">Выбрать этот вариант</button>
+      <button class="btn ghost" data-action="zoomClose">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script src="lesson-trainer-data.js?v=6"></script>
+<script>
+const KEY = 'slide-patrol-lessons-v1';
+let progress = {};
+try { const raw = localStorage.getItem(KEY); if (raw) progress = JSON.parse(raw); } catch(e) {}
+
+const state = {
+  screen: 'home',
+  lesson: 2,
+  qIndex: 0,
+  selected: null,
+  score: 0,
+  errChecked: new Set(),
+  errAnswered: false,
+  errScore: 0,
+  zoomIndex: null,
+  challengeDone: false,
+  challengeScore: 0,
+  challengeMax: 0,
+  match: {},
+  matchPrinciple: null,
+  order: [],
+  build: new Set(),
+  orderAnswered: false
+};
+
+const app = document.getElementById('app');
+const LETTERS = 'АБВ';
+const EMBED = new URLSearchParams(location.search).get('embed') === '1';
+if (EMBED) document.body.classList.add('embed');
+let resultPosted = false;
+let principlesSeen = false;
+
+function esc(x){
+  return String(x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+function lessonData(n){ return window.LESSONS[String(n)]; }
+
+/* ---------- данные прогресса ---------- */
+function bestLine(n){
+  const b = progress[n];
+  if (!b) return 'Ещё не пройден';
+  return `<b>Лучший: ${b.quiz ?? 0}/10 · ошибки ${b.errors ?? 0}/5</b>`;
+}
+function saveBest(){
+  const L = state.lesson;
+  const prev = progress[L] || {quiz:0, errors:0};
+  progress[L] = {
+    quiz: Math.max(prev.quiz || 0, state.score),
+    errors: Math.max(prev.errors || 0, state.errScore)
+  };
+  try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch(e) {}
+}
+
+/* ---------- рендер слайда ---------- */
+function clsFor(style){
+  const s = style || {};
+  const c = [];
+  if (s.align === 'center') c.push('align-center');
+  if (s.caps) c.push('caps');
+  if (s.dot) c.push('dot');
+  if (s.size === 'small') c.push('small');
+  if (s.size === 'large') c.push('large');
+  if (s.low) c.push('low');
+  if (s.yellow) c.push('yellow');
+  if (s.pos === 'bottom') c.push('pos-bottom');
+  if (s.margin === 'tight') c.push('tight');
+  if (s.font) c.push('font-' + s.font);
+  if (s.body === 'tiny') c.push('body-tiny');
+  if (s.body === 'large') c.push('body-large');
+  if (s.bold === 'all') c.push('bold-all');
+  if (s.bold === 'key') c.push('bold-key');
+  if (s.cols === 2) c.push('cols-2');
+  if (s.decor) c.push('decor');
+  if (s.template) c.push('template-' + s.template);
+  return c.join(' ');
+}
+
+function renderVisual(v){
+  if (!v) return '';
+  switch (v.type) {
+    case 'none':
+      return '';
+    case 'lines':
+      return `<div class="ls-lines">${v.items.map(x => `<p class="ls-line">${esc(x)}</p>`).join('')}</div>`;
+    case 'note':
+      return `<p class="ls-note">${esc(v.text)}</p>`;
+    case 'number':
+      return `<div class="ls-big">${esc(v.value)}</div><p class="ls-note">${esc(v.note || '')}</p>`;
+    case 'cards':
+      return `<div class="ls-cards">${v.items.map(c => `<div class="ls-card"><div class="ic">${c.icon}</div><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div>`).join('')}</div>`;
+    case 'table':
+      return `<table class="ls-table"><thead><tr>${v.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${v.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>${v.note ? `<p class="ls-note">${esc(v.note)}</p>` : ''}`;
+    case 'bars':
+      return `<div class="ls-bars">${v.items.map(b => `<div class="ls-bar"><i style="height:${Math.max(5,b.value)}%"></i><b>${esc(b.label)}</b><span>${esc(b.value + '%')}</span></div>`).join('')}</div>${v.note ? `<p class="ls-note">${esc(v.note)}</p>` : ''}`;
+    case 'pie': {
+      let acc = 0;
+      const stops = v.items.map((p,i) => {
+        const from = acc; acc += p.value;
+        return `${['#3B5266','#A45F48','#6F5B7A','#4F6B57','#9A3D34'][i % 5]} ${from}% ${acc}%`;
+      }).join(',');
+      return `<div class="ls-pie-wrap"><div class="ls-pie" style="background:conic-gradient(${stops})"></div><div class="ls-legend">${v.items.map((p,i) => `<div><i style="background:${['#3B5266','#A45F48','#6F5B7A','#4F6B57','#9A3D34'][i % 5]}"></i>${esc(p.label)} — ${p.value}%</div>`).join('')}</div></div>`;
+    }
+    case 'steps':
+      return `<div class="ls-steps">${v.items.map((x,i) => `<div class="ls-step">${esc(x)}</div>${i < v.items.length - 1 ? '<span class="ls-arrow">→</span>' : ''}`).join('')}</div>`;
+    default:
+      return '';
+  }
+}
+
+function renderMedia(v){
+  const p = v.photo || {};
+  const photo = `<div class="ls-photo ${p.fit || 'cover'} ${p.small ? 'small' : ''} ${p.tilt ? 'tilt' : ''} ${p.stretch ? 'stretch' : ''} ${p.landscape ? 'landscape' : ''}" ${p.bg ? `style="background:${p.bg}"` : ''}>${p.src ? `<img src="${esc(p.src)}" alt="">` : `<span>${p.emoji || '🖼'}</span>`}${p.label ? `<small>${esc(p.label)}</small>` : ''}</div>`;
+  const copy = `<div class="ls-copy ${v.textOn || ''}">${v.text ? `<p>${esc(v.text)}</p>` : ''}</div>`;
+  if (v.layout === 'overlay') return `<div class="ls-media overlay">${photo}${copy}</div>`;
+  if (v.layout === 'stack') return `<div class="ls-media stack">${photo}${copy}</div>`;
+  if (v.layout === 'full') return `<div class="ls-media full">${photo}${copy}</div>`;
+  return `<div class="ls-media ${v.reverse ? 'reverse' : ''}">${photo}${copy}</div>`;
+}
+
+function renderIconGrid(v){
+  const cls = `ls-icons ${v.dense ? 'dense' : ''} ${v.iconStyle === 'mixed' ? 'mixed' : 'uniform'}`;
+  return `<div class="${cls}">${v.items.map((x,i) => `<div class="ls-icon"><span>${x}</span>${v.labels && v.labels[i] ? `<small>${esc(v.labels[i])}</small>` : ''}</div>`).join('')}</div>`;
+}
+
+function renderTemplate(v){
+  return `<div class="ls-template-grid">${v.cards.map(c => `<div class="ls-template-card"><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div>`).join('')}</div>`;
+}
+
+function renderStory(v){
+  if (v.style === 'facts') return `<div class="ls-lines">${v.items.map(x => `<p class="ls-line">${esc(x)}</p>`).join('')}</div>`;
+  if (v.style === 'table') return `<table class="ls-table"><thead><tr><th>Этап</th><th>Что показать</th></tr></thead><tbody>${v.items.map((x,i) => `<tr><td>${i+1}</td><td>${esc(x)}</td></tr>`).join('')}</tbody></table>`;
+  return `<div class="ls-steps">${v.items.map((x,i) => `<div class="ls-step">${esc(x)}</div>${i < v.items.length - 1 ? '<span class="ls-arrow">→</span>' : ''}`).join('')}</div>`;
+}
+
+function renderBad(b){
+  const s = b.style || {};
+  const cls = clsFor(s);
+  const icons = (b.icons || []).map(x => `<span>${x}</span>`).join('');
+  const table = b.table ? `<table class="bad-table"><thead><tr>${b.table.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b.table.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '';
+  const badges = (b.badges || []).map((x,i) => `<div class="bad-badge b${i}">${esc(x)}</div>`).join('');
+  const frames = Array.from({length:b.frames || 0}, (_,i) => `<div class="bad-frame f${i}"></div>`).join('');
+  return `<div class="slide ls bad ${b.variant || ''} ${cls}">
+    ${b.photo ? `<div class="bad-photo ${b.photo.stretch ? 'stretch' : ''}" ${b.photo.bg ? `style="background:${b.photo.bg}"` : ''}>${b.photo.src ? `<img src="${esc(b.photo.src)}" alt="">` : `<span>${b.photo.emoji || '🖼'}</span>`}</div>` : ''}
+    <div class="bad-title">${esc(b.title)}</div>
+    ${b.lines ? `<div class="bad-lines">${b.lines.map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''}
+    ${table}
+    ${icons ? `<div class="bad-icons">${icons}</div>` : ''}
+    ${badges}
+    ${frames}
+  </div>`;
+}
+
+function renderLS(s){
+  const style = s.style || {};
+  const cls = clsFor(style);
+  let inner = '';
+  if (s.kind === 'bad') return renderBad(s);
+  if (s.kind === 'media') {
+    inner = `<div class="ls-pad"><div class="ls-subject">${esc(s.subject || '')}</div><h1 class="ls-title">${esc(s.title)}</h1>${renderMedia(s.visual)}</div>`;
+  } else if (s.kind === 'icons') {
+    inner = `<div class="ls-pad"><div class="ls-subject">${esc(s.subject || '')}</div><h1 class="ls-title">${esc(s.title)}</h1>${renderIconGrid(s.visual)}</div>`;
+  } else if (s.kind === 'template') {
+    inner = `<div class="ls-pad"><div class="ls-subject">${esc(s.subject || '')}</div><h1 class="ls-title">${esc(s.title)}</h1>${renderTemplate(s.visual)}</div>`;
+  } else if (s.kind === 'story') {
+    inner = `<div class="ls-pad"><div class="ls-subject">${esc(s.subject || '')}</div><h1 class="ls-title">${esc(s.title)}</h1>${renderStory(s.visual)}</div>`;
+  } else {
+    inner = `<div class="ls-pad"><div class="ls-subject">${esc(s.subject || '')}</div><h1 class="ls-title">${esc(s.title)}</h1>${renderVisual(s.visual)}</div>`;
+  }
+  return `<div class="slide ls ${cls}">${inner}</div>`;
+}
+
+/* ---------- экраны ---------- */
+function renderHome(){
+  const nums = Object.keys(window.LESSONS).sort((a,b) => Number(a)-Number(b));
+  app.innerHTML = `
+    <div class="eyebrow">Тренажёры · занятия 2–5</div>
+    <h1>Проверь слайд за две секунды</h1>
+    <p class="sub">В каждом занятии 10 вопросов, пять ошибок и бонус. Выбирай лучший слайд, собирай и расставляй — и переходи к следующему занятию.</p>
+    <div class="levels four">
+      ${nums.map(n => {
+        const L = lessonData(n);
+        return `<div class="level">
+          <div class="num">${L.num}</div>
+          <h3>${esc(L.title)}</h3>
+          <p>${esc(L.subtitle)}</p>
+          <div class="status">${bestLine(n)}</div>
+          <button class="btn primary" data-action="open" data-lesson="${n}">Начать</button>
+        </div>`;
+      }).join('')}
+    </div>
+    <p class="hint" style="margin-top:18px">Прогресс сохраняется в браузере. Можно проходить заново сколько угодно.</p>
+  `;
+}
+
+function renderPrinciples(){
+  const L = lessonData(state.lesson);
+  const items = L.principles || [];
+  app.innerHTML = `
+    <div class="qhead">
+      <div>
+        <div class="eyebrow">Занятие ${L.num} · повторение принципов</div>
+        <h1 class="qtitle">${esc(L.principlesTitle || 'Что важно помнить')}</h1>
+      </div>
+      <div class="dots" aria-hidden="true">${items.map((_,i) => `<span class="dot ${i === 0 ? 'now' : ''}"></span>`).join('')}</div>
+    </div>
+    <p class="sub">Прочитай правила занятия. Дальше — десять примеров, пять ошибок и бонус. Ничего не оценивается: это разминка перед тренажёром.</p>
+    <div class="principles-list">
+      ${items.map((p,i) => `<div class="principle-card">
+        <div class="principle-num">${String(i+1).padStart(2,'0')}</div>
+        <h3>${esc(p.title)}</h3>
+        <p>${esc(p.text)}</p>
+      </div>`).join('')}
+    </div>
+    <div class="footer">
+      <span class="hint">${items.length} принципов · 2 минуты</span>
+      <button class="btn primary" data-action="startQuiz">К примерам</button>
+    </div>
+  `;
+}
+
+function renderQuiz(){
+  const L = lessonData(state.lesson);
+  const q = L.questions[state.qIndex];
+  const sel = state.selected === null ? 0 : state.selected;
+  app.innerHTML = `
+    <div class="qhead">
+      <div>
+        <div class="eyebrow">Занятие ${L.num} · ${esc(q.tag)} · ${state.qIndex + 1} из ${L.questions.length}</div>
+        <h1 class="qtitle">${esc(q.prompt)}</h1>
+      </div>
+      <div class="dots" aria-hidden="true">${L.questions.map((_,i) => `<span class="dot ${i < state.qIndex ? 'done' : i === state.qIndex ? 'now' : ''}"></span>`).join('')}</div>
+    </div>
+    <p class="sub">${esc(q.hint || 'Выбери лучший слайд. Все три варианта — снизу; нажми на миниатюру, чтобы открыть её крупно.')}</p>
+    <div class="selected-preview">
+      <div class="selected-head">
+        <span class="lab" id="selectedLabel">${state.selected === null ? 'Просмотр' : 'Выбран'} · Вариант ${LETTERS[sel]}</span>
+        <span class="selected-tools"><span class="hint">Нажми на вариант снизу</span>
+          <button class="zoom-link" data-action="zoom" data-i="${sel}">⤢ Увеличить</button></span>
+      </div>
+      <div class="selected-slide" id="selectedSlide">${renderLS(q.variants[sel])}</div>
+    </div>
+    <div class="slides">
+      ${q.variants.map((v,i) => `
+        <div class="slide-card ${state.selected === i ? 'sel' : ''}" data-action="slide" data-i="${i}" role="button" tabindex="0" aria-pressed="${state.selected === i}">
+          <div class="slide-card-top"><span class="variant-letter">Вариант ${LETTERS[i]}</span>
+            <button class="zoom-btn" data-action="zoom" data-i="${i}" aria-label="Увеличить вариант ${LETTERS[i]}">⤢</button></div>
+          ${renderLS(v)}
+        </div>`).join('')}
+    </div>
+    <div class="footer">
+      <span class="hint">${state.selected === null ? 'Выбери один из трёх слайдов' : 'Выбран вариант ' + LETTERS[state.selected]}</span>
+      <button class="btn primary" data-action="answer2" ${state.selected === null ? 'disabled' : ''}>Ответить</button>
+    </div>
+  `;
+}
+
+function renderFeedback(){
+  const L = lessonData(state.lesson);
+  const q = L.questions[state.qIndex];
+  const ok = state.selected === q.answer;
+  const chosen = q.variants[state.selected];
+  const correct = q.variants[q.answer];
+  const verdict = ok
+    ? `<div class="verdict ok"><div class="verdict-icon">👍</div><div><div class="verdict-kicker">Верно</div><h1>Точно! Это лучший слайд</h1><p>Слайд работает на мысль, а не против неё.</p></div></div>`
+    : `<div class="verdict no"><div class="verdict-icon">👎</div><div><div class="verdict-kicker">Неверно</div><h1>Это не лучший слайд</h1><p>Сейчас покажу, что с ним не так и какой слайд справляется лучше.</p></div></div>`;
+  const comparison = ok
+    ? `<div class="fb-single"><div class="fb-col-head good">✅ Твой ответ — верный</div><div class="fb-slide correct">${renderLS(correct)}</div></div>`
+    : `<div class="fb-compare">
+         <div><div class="fb-col-head bad">❌ Твой выбор</div><div class="fb-slide wrong">${renderLS(chosen)}</div></div>
+         <div><div class="fb-col-head good">✅ Правильный ответ</div><div class="fb-slide correct">${renderLS(correct)}</div></div>
+       </div>`;
+  app.innerHTML = `
+    <div class="fb ${ok ? 'ok' : 'no'}">
+      ${verdict}
+      ${comparison}
+      <div class="fb-why card">
+        <div class="eyebrow">Почему</div>
+        <p>${esc(q.why)}</p>
+        <div class="progress-note">Правильных ответов: <b>${state.score}</b> из ${state.qIndex + 1}</div>
+      </div>
+      <div class="footer">
+        <span class="hint">${state.qIndex < L.questions.length - 1 ? 'Дальше — следующий пример' : 'Дальше — пять ошибок'}</span>
+        <button class="btn primary" data-action="next">${state.qIndex < L.questions.length - 1 ? 'Продолжить' : 'К ошибкам'}</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderErrors(){
+  const L = lessonData(state.lesson);
+  const e = L.errors;
+  saveResume();
+  const answered = state.errAnswered;
+  app.innerHTML = `
+    <div class="qhead">
+      <div>
+        <div class="eyebrow">Занятие ${L.num} · Найди пять ошибок</div>
+        <h1 class="qtitle">Что не так с этим слайдом?</h1>
+      </div>
+      <div class="dots" aria-hidden="true"><span class="dot now"></span></div>
+    </div>
+    <p class="sub">Отметь ровно пять пунктов, которые действительно мешают этому слайду.</p>
+    <div class="l3-grid">
+      <div class="bad-wrap card">${renderLS(e.bad)}</div>
+      <div class="checklist two">
+        ${e.options.map((o,i) => {
+          const checked = state.errChecked.has(i);
+          let cls = '';
+          if (answered) {
+            const isCorrect = e.correct.includes(i);
+            if (checked && isCorrect) cls = 'ok';
+            else if (checked && !isCorrect) cls = 'wrong';
+            else if (!checked && isCorrect) cls = 'missed';
+          }
+          return `<label class="check ${cls} ${answered ? 'disabled' : ''}">
+            <input type="checkbox" data-check="${i}" ${checked ? 'checked' : ''} ${answered ? 'disabled' : ''}>
+            <span>${esc(o)}</span>
+          </label>`;
+        }).join('')}
+      </div>
+    </div>
+    ${answered ? `<div class="fb-why card errors-why"><div class="eyebrow">Что было не так</div>${e.correct.map(i => `<p>• ${esc(e.why[i] || e.options[i])}</p>`).join('')}<div class="progress-note">Найдено <b>${state.errScore}</b> из 5</div></div>` : ''}
+    <div class="footer">
+      <span class="hint">${answered ? `Найдено ${state.errScore} из 5` : state.errChecked.size === 5 ? 'Можно отвечать' : state.errChecked.size < 5 ? `Отметь ещё ${5 - state.errChecked.size} — нужно ровно 5` : `Выбрано ${state.errChecked.size}. Нужно ровно 5 — сними ${state.errChecked.size - 5}.`}</span>
+      ${answered
+        ? `<button class="btn primary" data-action="${L.challenge ? 'toChallenge' : 'finish'}">${L.challenge ? 'К бонусу' : 'К результату'}</button>`
+        : `<button class="btn primary" data-action="answer3" ${state.errChecked.size !== 5 ? 'disabled' : ''}>Ответить</button>`}
+    </div>
+  `;
+}
+
+/* ---------- бонусное задание ---------- */
+function challengeData(){ return lessonData(state.lesson).challenge; }
+function toChallenge(){
+  const c = challengeData();
+  if (!c) { finishLesson(); return; }
+  state.challengeDone = false;
+  state.challengeScore = 0;
+  state.challengeMax = c.type === 'match' ? c.pairs.length : c.type === 'order' ? c.items.length : c.blocks.filter(b => b.correct).length;
+  state.match = {};
+  state.matchPrinciple = null;
+  state.build = new Set();
+  state.orderAnswered = false;
+  state.order = c.type === 'order' ? (c.start ? c.start.slice() : c.items.map((_,i) => i)) : [];
+  state.screen = 'challenge';
+  render();
+}
+function challengeTitle(c){
+  if (c.type === 'match') return 'Соедини принцип и слайд';
+  if (c.type === 'order') return 'Расставь по порядку';
+  return 'Собери слайд из блоков';
+}
+function challengeCanCheck(c){
+  if (state.challengeDone) return false;
+  if (c.type === 'match') return Object.keys(state.match).length === c.pairs.length;
+  if (c.type === 'order') return state.order.length > 0;
+  return state.build.size > 0;
+}
+function renderMatch(c){
+  const slideOrder = c.slideOrder || c.pairs.map((_,i) => i);
+  const pairedWith = (sid) => {
+    const entry = Object.entries(state.match).find(([, v]) => v === sid);
+    return entry ? c.pairs.findIndex(p => p.id === entry[0]) : -1;
+  };
+  return `<div class="match-grid">
+    <div class="match-col">
+      <div class="match-col-head">Принцип</div>
+      ${c.pairs.map((p, pi) => {
+        const sid = state.match[p.id];
+        const letter = sid ? LETTERS[slideOrder.indexOf(c.pairs.findIndex(x => x.id === sid))] : null;
+        const cls = state.challengeDone ? (sid === p.id ? 'ok' : 'no') : (state.matchPrinciple === p.id ? 'sel' : '');
+        return `<button class="match-principle ${cls}" data-action="matchPrinciple" data-id="${p.id}" ${state.challengeDone ? 'disabled' : ''}>
+          <span class="match-num">${pi + 1}</span>
+          <span class="match-principle-text">${esc(p.principle)}</span>
+          <small>${letter ? '→ вариант ' + letter : (state.matchPrinciple === p.id ? 'выбери слайд справа' : 'нажми')}</small>
+        </button>`;
+      }).join('')}
+    </div>
+    <div class="match-col">
+      <div class="match-col-head">Слайд</div>
+      ${slideOrder.map((pairIndex, vi) => {
+        const p = c.pairs[pairIndex];
+        const owner = pairedWith(p.id);
+        const cls = state.challengeDone ? (owner === pairIndex ? 'ok' : 'no') : (owner >= 0 ? 'paired' : '');
+        return `<div class="match-slide-wrap ${cls}" data-action="matchSlide" data-id="${p.id}" role="button" tabindex="0" aria-label="Слайд ${LETTERS[vi]}">
+          <div class="match-slide-head"><span>Вариант ${LETTERS[vi]}</span>${owner >= 0 ? `<b>${owner + 1}</b>` : ''}</div>
+          <div class="match-slide">${renderLS(p.slide)}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>
+  ${state.challengeDone ? `<div class="challenge-fb">${c.pairs.map(p => `<div class="challenge-row ${state.match[p.id] === p.id ? 'ok' : 'no'}"><b>${state.match[p.id] === p.id ? '✓' : '→'} ${esc(p.principle)}</b><span>${esc(p.why)}</span></div>`).join('')}</div>` : ''}`;
+}
+function renderOrder(c){
+  const current = state.order.length ? state.order : c.items.map((_,i) => i);
+  return `<div class="order-list">
+    ${current.map((itemIndex, pos) => {
+      const ok = state.challengeDone && itemIndex === pos;
+      const no = state.challengeDone && itemIndex !== pos;
+      return `<div class="order-item ${ok ? 'ok' : ''} ${no ? 'no' : ''}">
+        <span class="order-pos">${pos + 1}</span>
+        <p>${esc(c.items[itemIndex])}</p>
+        ${state.challengeDone ? `<span class="order-mark">${ok ? '✓' : '→ ' + (itemIndex + 1)}</span>` : `<div class="order-btns">
+          <button data-action="orderUp" data-pos="${pos}" aria-label="Выше" ${pos === 0 ? 'disabled' : ''}>↑</button>
+          <button data-action="orderDown" data-pos="${pos}" aria-label="Ниже" ${pos === current.length - 1 ? 'disabled' : ''}>↓</button>
+        </div>`}
+      </div>`;
+    }).join('')}
+  </div>
+  ${state.challengeDone ? `<div class="challenge-fb"><div class="challenge-row"><b>Правильный порядок</b><span>${c.items.map((x,i) => `${i+1}. ${esc(x)}`).join(' · ')}</span></div></div>` : ''}`;
+}
+function renderBuild(c){
+  const selected = [...state.build].sort((a,b) => a-b);
+  return `<div class="build-grid">
+    <div class="build-col">
+      <div class="match-col-head">Блоки</div>
+      <div class="build-palette">
+        ${c.blocks.map((b,i) => {
+          const on = state.build.has(i);
+          const cls = state.challengeDone ? (b.correct && on ? 'ok' : !b.correct && on ? 'no' : b.correct && !on ? 'missed' : '') : on ? 'sel' : '';
+          return `<button class="build-block ${cls}" data-action="buildToggle" data-i="${i}" ${state.challengeDone ? 'disabled' : ''}>
+            <span class="build-ic">${b.icon || '▦'}</span><span>${esc(b.label)}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>
+    <div class="build-col">
+      <div class="match-col-head">Твой слайд</div>
+      <div class="build-preview">
+        <div class="build-preview-slide">
+          <div class="build-preview-kicker">Превью</div>
+          ${selected.length ? selected.map(i => `<span class="build-chip">${c.blocks[i].icon || '▦'} ${esc(c.blocks[i].label)}</span>`).join('') : '<span class="build-empty">Выбери блоки слева — они появятся здесь</span>'}
+        </div>
+      </div>
+    </div>
+  </div>
+  ${state.challengeDone ? `<div class="challenge-fb">
+    ${c.blocks.filter(b => b.correct).map(b => `<div class="challenge-row ${selected.includes(c.blocks.indexOf(b)) ? 'ok' : 'no'}"><b>${selected.includes(c.blocks.indexOf(b)) ? '✓' : '→'} ${esc(b.label)}</b><span>${esc(b.why || '')}</span></div>`).join('')}
+    ${selected.filter(i => !c.blocks[i].correct).map(i => `<div class="challenge-row no"><b>✕ ${esc(c.blocks[i].label)}</b><span>${esc(c.blocks[i].why || 'Этот блок здесь лишний.')}</span></div>`).join('')}
+  </div>` : ''}`;
+}
+function renderChallenge(){
+  const L = lessonData(state.lesson);
+  const c = challengeData();
+  if (!c) { finishLesson(); return; }
+  const body = c.type === 'match' ? renderMatch(c) : c.type === 'order' ? renderOrder(c) : renderBuild(c);
+  app.innerHTML = `
+    <div class="chead">
+      <div>
+        <div class="eyebrow">Занятие ${L.num} · бонус</div>
+        <h1 class="qtitle">${challengeTitle(c)}</h1>
+      </div>
+      <div class="bonus-badge">Бонус</div>
+    </div>
+    <p class="sub">${esc(c.prompt || '')}</p>
+    ${body}
+    <div class="footer">
+      <span class="hint">${state.challengeDone ? `Бонус: ${state.challengeScore} из ${state.challengeMax}` : 'Бонус не влияет на зачёт — просто проверь себя.'}</span>
+      <div class="row">
+        ${state.challengeDone ? '<button class="btn primary" data-action="finish">К результату</button>' : `<button class="btn primary" data-action="checkChallenge" ${challengeCanCheck(c) ? '' : 'disabled'}>Проверить</button>`}
+      </div>
+    </div>
+  `;
+}
+function checkChallenge(){
+  const c = challengeData();
+  if (!c || state.challengeDone) return;
+  if (c.type === 'match') {
+    state.challengeScore = c.pairs.filter(p => state.match[p.id] === p.id).length;
+  } else if (c.type === 'order') {
+    state.challengeScore = state.order.filter((itemIndex, pos) => itemIndex === pos).length;
+  } else {
+    const selected = [...state.build];
+    state.challengeScore = c.blocks.filter((b,i) => b.correct && selected.includes(i)).length;
+  }
+  state.challengeDone = true;
+  state.screen = 'challenge';
+  render();
+}
+function matchPrinciple(id){
+  if (state.challengeDone) return;
+  state.matchPrinciple = state.matchPrinciple === id ? null : id;
+  renderChallenge();
+}
+function matchSlide(id){
+  if (state.challengeDone || !state.matchPrinciple) return;
+  for (const key of Object.keys(state.match)) if (state.match[key] === id) delete state.match[key];
+  state.match[state.matchPrinciple] = id;
+  state.matchPrinciple = null;
+  renderChallenge();
+}
+function toggleBuild(i){
+  if (state.challengeDone) return;
+  if (state.build.has(i)) state.build.delete(i); else state.build.add(i);
+  renderChallenge();
+}
+function moveOrder(pos, dir){
+  if (state.challengeDone) return;
+  const next = pos + dir;
+  if (next < 0 || next >= state.order.length) return;
+  [state.order[pos], state.order[next]] = [state.order[next], state.order[pos]];
+  renderChallenge();
+}
+
+function renderResult(){
+  const L = lessonData(state.lesson);
+  const total = state.score + state.errScore;
+  const max = L.questions.length + 5;
+  const needed = Math.ceil(L.questions.length * 0.7);
+  const passed = state.score >= needed;
+  let msg = `Для зачёта нужно ${needed} из ${L.questions.length} правильных ответов. Повтори принципы и попробуй ещё раз.`;
+  if (passed) msg = 'Сильный результат! Ты видишь слайд, как настоящий комиссар патруля.';
+  const next = Number(state.lesson) < 5 ? Number(state.lesson) + 1 : null;
+  app.innerHTML = `
+    <div class="result">
+      <img class="hero" src="logo.svg" alt="Патруль слайдов">
+      <div class="eyebrow">Занятие ${L.num} · патруль завершил дело</div>
+      <h1>${passed ? 'Дело закрыто!' : 'Пока не хватает'}</h1>
+      <p class="msg">${msg}</p>
+      <div class="scores">
+        <div class="score"><b>${state.score} / 10</b><span>лучший слайд</span></div>
+        <div class="score"><b>${state.errScore} / 5</b><span>ошибок найдено</span></div>
+        ${state.challengeDone ? `<div class="score bonus"><b>${state.challengeScore} / ${state.challengeMax}</b><span>бонус</span></div>` : ''}
+        <div class="score"><b>${total} / ${max}</b><span>всего баллов</span></div>
+      </div>
+      <div class="result-actions" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+        ${next ? `<button class="btn primary" data-action="nextLesson" data-lesson="${next}">Занятие ${next} →</button>` : ''}
+        <button class="btn" data-action="home">К занятиям</button>
+        <button class="btn" data-action="repeat">Пройти ещё раз</button>
+      </div>
+    </div>
+  `;
+  if (EMBED && !resultPosted) {
+    resultPosted = true;
+    window.parent.postMessage({
+      type: 'trainer-result',
+      lesson: Number(state.lesson),
+      quizScore: state.score,
+      quizMax: L.questions.length,
+      errorsScore: state.errScore,
+      errorsMax: 5
+    }, '*');
+  }
+}
+
+const RESUME_KEY = 'slide-patrol-lesson-resume-v1';
+function loadResumeAll(){
+  try { return JSON.parse(localStorage.getItem(RESUME_KEY) || '{}') || {}; } catch(e) { return {}; }
+}
+function saveResume(){
+  if (!['principles','quiz','feedback','errors','challenge'].includes(state.screen)) return;
+  try {
+    const all = loadResumeAll();
+    all[state.lesson] = {
+      screen: state.screen, lesson: state.lesson, qIndex: state.qIndex,
+      selected: state.selected, score: state.score,
+      errChecked: [...state.errChecked], errAnswered: state.errAnswered, errScore: state.errScore,
+      challengeDone: state.challengeDone, challengeScore: state.challengeScore,
+      challengeMax: state.challengeMax, match: state.match, matchPrinciple: state.matchPrinciple,
+      order: state.order, build: [...state.build], orderAnswered: state.orderAnswered
+    };
+    localStorage.setItem(RESUME_KEY, JSON.stringify(all));
+  } catch(e) {}
+}
+function clearResume(lesson){
+  try {
+    const all = loadResumeAll(); delete all[String(lesson)];
+    localStorage.setItem(RESUME_KEY, JSON.stringify(all));
+  } catch(e) {}
+}
+function restoreResume(lesson){
+  const s = loadResumeAll()[String(lesson)];
+  if (!s || !s.screen) return false;
+  state.lesson = Number(lesson);
+  state.screen = s.screen;
+  state.qIndex = Number(s.qIndex) || 0;
+  state.selected = s.selected === null || s.selected === undefined ? null : Number(s.selected);
+  state.score = Number(s.score) || 0;
+  state.errChecked = new Set(Array.isArray(s.errChecked) ? s.errChecked : []);
+  state.errAnswered = !!s.errAnswered;
+  state.errScore = Number(s.errScore) || 0;
+  state.challengeDone = !!s.challengeDone;
+  state.challengeScore = Number(s.challengeScore) || 0;
+  state.challengeMax = Number(s.challengeMax) || 0;
+  state.match = s.match || {};
+  state.matchPrinciple = s.matchPrinciple || null;
+  state.order = Array.isArray(s.order) ? s.order : [];
+  state.build = new Set(Array.isArray(s.build) ? s.build : []);
+  state.orderAnswered = !!s.orderAnswered;
+  render();
+  return true;
+}
+
+function render(){
+  window.scrollTo({top:0, behavior:'instant' in window ? 'instant' : 'auto'});
+  app.className = 'screen-' + state.screen;
+  saveResume();
+  switch (state.screen) {
+    case 'home': renderHome(); break;
+    case 'principles': renderPrinciples(); break;
+    case 'quiz': renderQuiz(); break;
+    case 'feedback': renderFeedback(); break;
+    case 'errors': renderErrors(); break;
+    case 'challenge': renderChallenge(); break;
+    case 'result': renderResult(); break;
+    default: renderHome();
+  }
+}
+
+/* ---------- действия ---------- */
+function startLesson(n){
+  state.lesson = Number(n);
+  state.qIndex = 0;
+  state.selected = null;
+  state.score = 0;
+  resultPosted = false;
+  state.errChecked = new Set();
+  state.errAnswered = false;
+  state.errScore = 0;
+  state.challengeDone = false;
+  state.challengeScore = 0;
+  state.challengeMax = 0;
+  state.match = {};
+  state.matchPrinciple = null;
+  state.order = [];
+  state.build = new Set();
+  state.orderAnswered = false;
+  principlesSeen = false;
+  state.screen = 'principles';
+  render();
+}
+
+function startQuiz(){
+  principlesSeen = true;
+  state.qIndex = 0;
+  state.selected = null;
+  state.score = 0;
+  state.errChecked = new Set();
+  state.errAnswered = false;
+  state.errScore = 0;
+  state.challengeDone = false;
+  state.challengeScore = 0;
+  state.match = {};
+  state.matchPrinciple = null;
+  state.order = [];
+  state.build = new Set();
+  state.orderAnswered = false;
+  state.screen = 'quiz';
+  render();
+}
+
+function showHome(){
+  state.screen = 'home';
+  clearResume(state.lesson);
+  render();
+}
+
+function openZoom(i){
+  if (state.screen !== 'quiz') return;
+  const q = lessonData(state.lesson).questions[state.qIndex];
+  if (!q || !q.variants[i]) return;
+  state.zoomIndex = i;
+  document.getElementById('zoomLabel').textContent = 'Вариант ' + LETTERS[i];
+  document.getElementById('zoomContent').innerHTML = renderLS(q.variants[i]);
+  document.getElementById('zoomModal').hidden = false;
+  document.body.classList.add('zoom-open');
+}
+function closeZoom(){
+  const modal = document.getElementById('zoomModal');
+  if (modal) modal.hidden = true;
+  document.body.classList.remove('zoom-open');
+}
+function pickZoom(){
+  const i = state.zoomIndex;
+  closeZoom();
+  if (i !== null) selectVariant(i);
+}
+
+function selectVariant(i){
+  if (state.screen !== 'quiz') return;
+  state.selected = i;
+  const q = lessonData(state.lesson).questions[state.qIndex];
+  const big = document.getElementById('selectedSlide');
+  if (big) big.innerHTML = renderLS(q.variants[i]);
+  const lab = document.getElementById('selectedLabel');
+  if (lab) lab.textContent = 'Выбран · Вариант ' + LETTERS[i];
+  document.querySelectorAll('.slide-card').forEach((el, idx) => {
+    el.classList.toggle('sel', idx === i);
+    el.setAttribute('aria-pressed', idx === i ? 'true' : 'false');
+  });
+  const btn = document.querySelector('[data-action="answer2"]');
+  if (btn) btn.disabled = false;
+  const hint = document.querySelector('.footer .hint');
+  if (hint) hint.textContent = 'Выбран вариант ' + LETTERS[i];
+  saveResume();
+}
+
+function submitAnswer(){
+  if (state.selected === null) return;
+  const q = lessonData(state.lesson).questions[state.qIndex];
+  if (state.selected === q.answer) state.score++;
+  state.screen = 'feedback';
+  render();
+}
+
+function nextQuestion(){
+  const L = lessonData(state.lesson);
+  if (state.qIndex < L.questions.length - 1) {
+    state.qIndex++;
+    state.selected = null;
+    state.screen = 'quiz';
+    render();
+  } else {
+    saveBest();
+    state.errChecked = new Set();
+    state.errAnswered = false;
+    state.errScore = 0;
+    state.screen = 'errors';
+    render();
+  }
+}
+
+function submitErrors(){
+  const e = lessonData(state.lesson).errors;
+  if (state.errChecked.size !== 5) return;
+  let score = 0;
+  e.correct.forEach(i => { if (state.errChecked.has(i)) score++; });
+  state.errScore = score;
+  state.errAnswered = true;
+  saveBest();
+  render();
+}
+
+function finishLesson(){
+  saveBest();
+  state.screen = 'result';
+  clearResume(state.lesson);
+  render();
+}
+
+function repeatLesson(){
+  startLesson(state.lesson);
+}
+
+/* ---------- события ---------- */
+document.body.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const a = el.dataset.action;
+  if (a === 'home') showHome();
+  else if (a === 'open') startLesson(Number(el.dataset.lesson));
+  else if (a === 'startQuiz') startQuiz();
+  else if (a === 'slide') selectVariant(Number(el.dataset.i));
+  else if (a === 'zoom') openZoom(Number(el.dataset.i));
+  else if (a === 'zoomClose') closeZoom();
+  else if (a === 'zoomPick') pickZoom();
+  else if (a === 'answer2') submitAnswer();
+  else if (a === 'next') nextQuestion();
+  else if (a === 'answer3') submitErrors();
+  else if (a === 'toChallenge') toChallenge();
+  else if (a === 'checkChallenge') checkChallenge();
+  else if (a === 'matchPrinciple') matchPrinciple(el.dataset.id);
+  else if (a === 'matchSlide') matchSlide(el.dataset.id);
+  else if (a === 'buildToggle') toggleBuild(Number(el.dataset.i));
+  else if (a === 'orderUp') moveOrder(Number(el.dataset.pos), -1);
+  else if (a === 'orderDown') moveOrder(Number(el.dataset.pos), 1);
+  else if (a === 'finish') finishLesson();
+  else if (a === 'repeat') repeatLesson();
+  else if (a === 'nextLesson') startLesson(Number(el.dataset.lesson));
+});
+
+document.body.addEventListener('change', (e) => {
+  const cb = e.target.closest('input[data-check]');
+  if (!cb || state.errAnswered) return;
+  const i = Number(cb.dataset.check);
+  if (cb.checked) state.errChecked.add(i);
+  else state.errChecked.delete(i);
+  renderErrors();
+});
+
+document.body.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeZoom();
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.action === 'slide') {
+    e.preventDefault();
+    selectVariant(Number(e.target.dataset.i));
+  }
+});
+document.getElementById('zoomModal').addEventListener('click', (e) => {
+  if (e.target.id === 'zoomModal') closeZoom();
+});
+
+render();
+const params = new URLSearchParams(location.search);
+const start = params.get('lesson');
+if (start && window.LESSONS[start]) {
+  if (!restoreResume(start)) startLesson(start);
+}
+</script>
+</body>
+</html>

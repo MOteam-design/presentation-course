@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Патруль слайдов">
+  <g transform="rotate(-4 100 100)">
+    <rect x="34" y="42" width="108" height="76" rx="9" fill="#F3F0EA" stroke="#22262B" stroke-width="4"/>
+    <rect x="48" y="56" width="54" height="9" rx="4.5" fill="#A45F48"/>
+    <rect x="48" y="74" width="78" height="6" rx="3" fill="#22262B" opacity="0.28"/>
+    <rect x="48" y="86" width="64" height="6" rx="3" fill="#22262B" opacity="0.28"/>
+    <path d="M48 104 l10 10 20-22" stroke="#4F6B57" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle cx="130" cy="128" r="33" fill="#F3F0EA" fill-opacity="0.18" stroke="#3B5266" stroke-width="8"/>
+  <path d="M154 152 L179 177" stroke="#22262B" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="130" cy="128" r="4" fill="#A45F48"/>
+</svg>
