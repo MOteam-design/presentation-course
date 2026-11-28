@@ -1,4 +1,4 @@
-:root{
+﻿:root{
   --bg:#FFFFFF;
   --panel:#F8FAFC;
   --card:#FFFFFF;
@@ -400,3 +400,6 @@ img{max-width:100%}
   .row .btn{width:auto}
   .section-nav .btn{width:100%}
 }
+/* Крупнее на широких экранах: при 100% вёрстка не должна выглядеть мелкой. */
+@media (min-width:1600px){ html{zoom:1.1} }
+@media (min-width:1900px){ html{zoom:1.2} }
