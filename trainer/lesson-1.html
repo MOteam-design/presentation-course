@@ -69,14 +69,26 @@ body.embed[data-screen="level2"] .slides{flex:none}
 body.embed[data-screen="level2"] .slide-card .slide{height:120px;width:auto;max-width:100%}
 body.embed[data-screen="level3"] .l3-grid{margin-top:12px}
 @media (min-width:701px){
-  body.embed .fb-compare .fb-slide .slide,body.embed .fb-single .fb-slide .slide{height:110px;width:auto;max-width:100%}
-  body.embed .verdict{padding:7px 11px;margin-bottom:6px}
-  body.embed .verdict-icon{font-size:28px}
-  body.embed .verdict p{display:none}
-  body.embed .fb-why{padding:8px 12px;margin-top:6px}
-  body.embed .fb-why p{font-size:12.5px;line-height:1.3;margin-bottom:4px}
-  body.embed .fb-why .progress-note{display:none}
-  body.embed .footer{margin-top:8px}
+  /* Разбор: слайды — главное, всё остальное — компактные полосы вокруг. */
+  body.embed[data-screen="feedback"] #app{height:calc(100vh - 24px);min-height:0;display:flex;flex-direction:column}
+  body.embed[data-screen="feedback"] .fb{flex:1;min-height:0;display:flex;flex-direction:column}
+  body.embed[data-screen="feedback"] .verdict{flex:none;margin-bottom:8px;padding:7px 12px;gap:10px}
+  body.embed[data-screen="feedback"] .verdict-icon{font-size:30px}
+  body.embed[data-screen="feedback"] .verdict h1{font-size:clamp(19px,2.2vw,26px);margin:0}
+  body.embed[data-screen="feedback"] .verdict p{display:none}
+  body.embed[data-screen="feedback"] .fb-viewer{flex:1;min-height:0;display:flex;flex-direction:column}
+  body.embed[data-screen="feedback"] .fb-tabs{flex:none}
+  body.embed[data-screen="feedback"] .fb-compare{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
+  body.embed[data-screen="feedback"] .fb-compare>div{display:flex;flex-direction:column;min-height:0}
+  body.embed[data-screen="feedback"] .fb-single{flex:1;min-height:0;display:flex;flex-direction:column;max-width:none;width:min(100%,1100px);margin:0 auto}
+  body.embed[data-screen="feedback"] .fb-col-head{flex:none;margin:0 0 5px}
+  body.embed[data-screen="feedback"] .fb-slide{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px}
+  body.embed[data-screen="feedback"] .fb-slide .slide{width:100%;height:auto;max-width:100%;max-height:100%;aspect-ratio:16/9}
+  body.embed[data-screen="feedback"] .fb-why{flex:none;margin-top:8px;padding:10px 14px}
+  body.embed[data-screen="feedback"] .fb-why .eyebrow{margin-bottom:2px}
+  body.embed[data-screen="feedback"] .fb-why p{font-size:15px;line-height:1.4;margin:0}
+  body.embed[data-screen="feedback"] .fb-why .progress-note{display:none}
+  body.embed[data-screen="feedback"] .footer{flex:none;margin-top:6px;padding-top:8px}
 }
 .selected-tools{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 .zoom-link{border:1px solid #99F6E4;background:#F0FDFA;color:var(--accent-ink);border-radius:7px;padding:4px 8px;font:700 11px/1 var(--body);cursor:pointer;white-space:nowrap}
@@ -178,13 +190,19 @@ body.zoom-open{overflow:hidden}
 .fb-head{margin-bottom:18px}
 .fb-head h1{margin-bottom:6px}
 .fb-compare{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
-.fb-single{max-width:760px;margin:0 auto}
+.fb-single{max-width:760px;margin:0 auto;width:100%}
 .fb-col-head{font-family:var(--display);font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin:0 0 6px 2px}
 .fb-col-head.bad{color:var(--bad)}
 .fb-col-head.good{color:var(--good)}
 .fb-slide{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:8px}
 .fb-slide.wrong{border:3px solid var(--bad)}
 .fb-slide.correct{border:3px solid var(--good)}
+.fb-viewer{display:flex;flex-direction:column;gap:8px}
+.fb-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.fb-tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:700 12.5px var(--display);color:var(--muted);cursor:pointer}
+.fb-tab:hover{background:#F8FAFC}
+.fb-tab.on{background:#ECFDF5;border-color:var(--good);color:var(--good)}
+.fb-tab[data-tab="chosen"].on{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
 .fb-why{margin-top:14px;padding:18px 22px}
 .fb-why p{font-size:16px;line-height:1.45;margin:0 0 12px}
 .progress-note{font-size:14px;color:var(--muted);border-top:1px dashed #E2E8F0;padding-top:10px}
@@ -412,7 +430,8 @@ const state = {
   l2score: 0,
   l3checked: new Set(),
   l3answered: false,
-  l3score: 0
+  l3score: 0,
+  fbTab: 'correct'
 };
 
 const app = document.getElementById('app');
@@ -603,11 +622,15 @@ function renderFeedback() {
   const verdict = ok
     ? `<div class="verdict ok"><div class="verdict-icon">👍</div><div><div class="verdict-kicker">Верно</div><h1>Точно! Это лучший слайд</h1><p>Структура помогает понять мысль за пару секунд.</p></div></div>`
     : `<div class="verdict no"><div class="verdict-icon">👎</div><div><div class="verdict-kicker">Неверно</div><h1>Это не лучший слайд</h1><p>Сейчас покажу, что с ним не так и какой слайд справляется лучше.</p></div></div>`;
+  const tab = state.fbTab === 'chosen' ? 'chosen' : 'correct';
   const comparison = ok
     ? `<div class="fb-single"><div class="fb-col-head good">✅ Твой ответ — верный</div><div class="fb-slide correct">${renderSlide(correct)}</div></div>`
-    : `<div class="fb-compare">
-         <div><div class="fb-col-head bad">❌ Твой выбор</div><div class="fb-slide wrong">${renderSlide(chosen)}</div></div>
-         <div><div class="fb-col-head good">✅ Правильный ответ</div><div class="fb-slide correct">${renderSlide(correct)}</div></div>
+    : `<div class="fb-viewer">
+         <div class="fb-tabs" role="tablist">
+           <button class="fb-tab ${tab === 'correct' ? 'on' : ''}" data-action="fbTab" data-tab="correct" role="tab" aria-selected="${tab === 'correct'}">✅ Правильный ответ</button>
+           <button class="fb-tab ${tab === 'chosen' ? 'on' : ''}" data-action="fbTab" data-tab="chosen" role="tab" aria-selected="${tab === 'chosen'}">❌ Твой выбор</button>
+         </div>
+         <div class="fb-single"><div class="fb-slide ${tab === 'correct' ? 'correct' : 'wrong'}">${renderSlide(tab === 'correct' ? correct : chosen)}</div></div>
        </div>`;
   app.innerHTML = `
     <div class="fb ${ok ? 'ok' : 'no'}">
@@ -813,6 +836,7 @@ function submitAnswer() {
   if (state.selected === null) return;
   const q = QUIZ[state.qIndex];
   if (state.selected === q.answer) state.l2score++;
+  state.fbTab = 'correct';
   state.screen = 'feedback';
   render();
 }
@@ -866,6 +890,7 @@ document.body.addEventListener('click', (e) => {
   else if (a === 'zoom') openZoom(Number(el.dataset.i));
   else if (a === 'zoomClose') closeZoom();
   else if (a === 'answer2') submitAnswer();
+  else if (a === 'fbTab') { state.fbTab = el.dataset.tab || 'correct'; renderFeedback(); }
   else if (a === 'next') nextQuestion();
   else if (a === 'toLevel2') startLevel(2);
   else if (a === 'answer3') submitLevel3();

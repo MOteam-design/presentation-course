@@ -39,7 +39,7 @@ function blankLesson() {
   return {
     minis: {},
     trainer: { used: 0, attempts: [], passed: false, needsReview: false, reviewed: [], round: 1 },
-    homework: { tasks: {}, notes: '', done: false, submission: null, topic: '' }
+    homework: { tasks: {}, notes: '', done: false, submission: null, topic: '', topicBatch: 0 }
   };
 }
 function loadProgress() {
@@ -53,7 +53,7 @@ function loadProgress() {
     rec.trainer = Object.assign({ used: 0, attempts: [], passed: false, needsReview: false, reviewed: [], round: 1 }, rec.trainer || {});
     rec.trainer.attempts = Array.isArray(rec.trainer.attempts) ? rec.trainer.attempts : [];
     rec.trainer.reviewed = Array.isArray(rec.trainer.reviewed) ? rec.trainer.reviewed : [];
-    rec.homework = Object.assign({ tasks: {}, notes: '', done: false, submission: null, topic: '' }, rec.homework || {});
+    rec.homework = Object.assign({ tasks: {}, notes: '', done: false, submission: null, topic: '', topicBatch: 0 }, rec.homework || {});
   });
   return p;
 }
@@ -897,35 +897,83 @@ function renderCuratorBox(lesson) {
   </div>`;
 }
 
+function topicBatchCount(hw) {
+  if (!hw.topicsPerPage) return 1;
+  return hw.topics.reduce((m, t) => Math.max(m, t.batch || 0), 0) + 1;
+}
+function visibleTopics(hw, batch) {
+  if (!hw.topicsPerPage) return hw.topics;
+  return hw.topics.filter(t => (t.batch || 0) === Number(batch || 0));
+}
 function renderTopicChoices(lesson) {
   const hw = lesson.homework;
   if (!hw.topics || !hw.topics.length) return '';
-  const chosen = lessonRec(lesson.id).homework.topic || '';
+  const rec = lessonRec(lesson.id).homework;
+  const chosen = rec.topic || '';
+  const guide = hw.guide ? `<a class="hw-link" href="${esc(hw.guide)}" download>Как пользоваться шаблонами (DOCX)</a>` : '';
+
+  if (chosen) {
+    const t = hw.topics.find(x => x.id === chosen);
+    const isOwn = chosen === 'own';
+    if (t || isOwn) {
+      const title = isOwn ? hw.ownTopic.title : t.title;
+      const subject = isOwn ? 'Своя тема' : t.subject;
+      const hook = isOwn ? hw.ownTopic.prompt : t.hook;
+      const template = isOwn ? hw.ownTopic.template : t.template;
+      const color = isOwn ? '#475569' : t.color;
+      return `<div class="topics-block topics-chosen">
+        <div class="topics-head">
+          <div><div class="eyebrow">Шаг 1 · тема</div><h3>Тема выбрана</h3>
+          <p>Осталось скачать шаблон и оформить два слайда. Передумал — нажми «Сменить тему».</p></div>
+          <button class="btn small ghost" data-action="changeTopic">Сменить тему</button>
+        </div>
+        <article class="topic-card chosen topic-card-single" style="--topic-color:${esc(color)}">
+          <div class="topic-top"><span class="topic-subject">${esc(subject)}</span><span class="topic-num">${isOwn ? '+' : '✓'}</span></div>
+          <h4>${esc(title)}</h4>
+          <p class="topic-hook">${esc(hook)}</p>
+          <div class="topic-actions">
+            <a class="btn small primary" href="${esc(template)}" download data-topic-template="${lesson.id}">Скачать шаблон →</a>
+          </div>
+        </article>
+      </div>`;
+    }
+  }
+
+  const batch = Number(rec.topicBatch) || 0;
+  const batches = topicBatchCount(hw);
+  const left = Math.max(0, batches - 1 - batch);
+  const list = visibleTopics(hw, batch);
+  const countText = hw.topicsPerPage
+    ? `${hw.topics.length} тем в банке, на экране ${list.length}. В каждой есть пример с девочкой и мальчиком. Шаблон готов: останется вписать своё.`
+    : 'Шесть тем из школьной программы — или своя. В каждой есть пример с девочкой и мальчиком, чтобы было за что зацепиться. Шаблон уже готов: останется вписать своё.';
   return `<div class="topics-block">
     <div class="topics-head">
       <div><div class="eyebrow">Шаг 1 · тема</div><h3>Выбери тему итоговой презентации</h3>
-      <p>Шесть тем из школьной программы — или своя. В каждой есть пример с девочкой и мальчиком, чтобы было за что зацепиться. Шаблон уже готов: останется вписать своё.</p></div>
-      ${hw.guide ? `<a class="hw-link" href="${esc(hw.guide)}" download>Как пользоваться шаблонами (DOCX)</a>` : ''}
+      <p>${countText}</p></div>
+      <div class="topics-tools">
+        ${hw.topicsPerPage ? `<button class="btn small ghost" data-action="refreshTopics" ${left ? '' : 'disabled'}>↻ Обновить темы${left ? ` · ещё ${left}` : ' · всё'}</button>` : ''}
+        ${guide}
+      </div>
     </div>
     <div class="topic-grid">
-      ${hw.topics.map((t, i) => `<article class="topic-card ${chosen === t.id ? 'chosen' : ''}" style="--topic-color:${esc(t.color)}">
+      ${list.map((t, i) => `<article class="topic-card" style="--topic-color:${esc(t.color)}">
         <div class="topic-top"><span class="topic-subject">${esc(t.subject)}</span><span class="topic-num">${String(i + 1).padStart(2, '0')}</span></div>
         <h4>${esc(t.title)}</h4>
         <p class="topic-hook">${esc(t.hook)}</p>
         <p class="topic-example">${esc(t.example)}</p>
         <div class="topic-actions">
-          <a class="btn small primary" href="${esc(t.template)}" download>Скачать шаблон →</a>
-          <button class="btn small ghost" data-action="chooseTopic" data-topic-id="${esc(t.id)}">${chosen === t.id ? '✓ Выбрана' : 'Выбрать'}</button>
+          <a class="btn small primary" href="${esc(t.template)}" download data-topic-template="${lesson.id}">Скачать шаблон →</a>
+          <button class="btn small ghost" data-action="chooseTopic" data-topic-id="${esc(t.id)}">Выбрать</button>
         </div>
       </article>`).join('')}
-      ${hw.ownTopic ? `<article class="topic-card topic-own ${chosen === 'own' ? 'chosen' : ''}">
+      ${hw.ownTopic ? `<article class="topic-card topic-own">
         <div class="topic-top"><span class="topic-subject">Своя тема</span><span class="topic-num">+</span></div>
         <h4>${esc(hw.ownTopic.title)}</h4>
         <p class="topic-hook">${esc(hw.ownTopic.prompt)}</p>
         <p class="topic-example">Пустой шаблон с подсказками на каждом слайде — для темы, которую выберешь сам.</p>
         <div class="topic-actions">
-          <a class="btn small ghost" href="${esc(hw.ownTopic.template)}" download>Скачать пустой шаблон →</a>
-          <button class="btn small ghost" data-action="chooseTopic" data-topic-id="own">${chosen === 'own' ? '✓ Выбрана' : 'Выбрать'}</button>
+          <a class="btn small ghost" href="${esc(hw.ownTopic.template)}" download data-topic-template="${lesson.id}">Скачать пустой шаблон →</a>
+          <button class="btn small ghost" data-action="chooseTopic" data-topic-id="own">Выбрать</button>
         </div>
       </article>` : ''}
     </div>
@@ -934,10 +982,12 @@ function renderTopicChoices(lesson) {
 
 function renderHomework(lesson) {
   const h = lessonRec(lesson.id).homework;
+  const sub = h.submission;
+  const auto = lesson.homework.auto || {};
+  if (sub && auto.submit != null) h.tasks[auto.submit] = true;
   const doneCount = lesson.homework.tasks.filter((_, i) => h.tasks[i]).length;
   const all = doneCount === lesson.homework.tasks.length;
   const approved = homeworkApproved(lesson.id);
-  const sub = h.submission;
   const final = lesson.id === 5;
   const canProceed = all && approved;
   let nextHint = 'Отметь все пункты, когда закончишь.';
@@ -1101,6 +1151,7 @@ async function submitHomework() {
         note, status: data.status || 'pending', feedback: '', submittedAt: new Date().toISOString(), reviewedAt: null
       };
       state.pendingUpload = null;
+      markAutoTask(lesson.id, 'submit');
       saveProgress();
       render();
       toast('Работа отправлена куратору. ИИ проверит её автоматически.');
@@ -1120,6 +1171,7 @@ async function submitHomework() {
     note, status: 'pending', feedback: '', submittedAt: new Date().toISOString(), reviewedAt: null
   };
   state.pendingUpload = null;
+  markAutoTask(lesson.id, 'submit');
   saveProgress();
   render();
   toast('Работа отправлена куратору. Следующее занятие откроется после проверки.');
@@ -1147,6 +1199,18 @@ async function replaceSubmission() {
   saveProgress();
   render();
 }
+function markAutoTask(lessonId, role) {
+  const lesson = findLesson(lessonId);
+  if (!lesson) return false;
+  const h = lessonRec(lessonId).homework;
+  const auto = lesson.homework.auto || {};
+  const i = auto[role];
+  if (i == null || h.tasks[i]) return false;
+  h.tasks[i] = true;
+  h.done = lesson.homework.tasks.every((_, k) => !!h.tasks[k]);
+  saveProgress();
+  return true;
+}
 function toggleHomework(lessonId, index, checked) {
   const lesson = findLesson(lessonId);
   const h = lessonRec(lessonId).homework;
@@ -1159,6 +1223,14 @@ function toggleHomework(lessonId, index, checked) {
 
 /* ---------- события ---------- */
 document.addEventListener('click', (e) => {
+  const tplEl = e.target.closest('[data-topic-template]');
+  if (tplEl && markAutoTask(Number(tplEl.dataset.topicTemplate), 'template')) {
+    toast('Шаблон скачан — пункт чек-листа отмечен.');
+    const lessonId = Number(tplEl.dataset.topicTemplate);
+    setTimeout(() => {
+      if (state.current.lesson === lessonId && state.current.section === 'homework') render();
+    }, 150);
+  }
   const goEl = e.target.closest('[data-goto]');
   if (goEl) {
     e.preventDefault();
@@ -1184,14 +1256,30 @@ document.addEventListener('click', (e) => {
     openStart(true);
   }
   else if (a === 'chooseTopic') {
-    const hw = lessonRec(state.current.lesson).homework;
-    hw.topic = actionEl.dataset.topicId || '';
-    if (hw.topic) hw.tasks[0] = true;
     const lesson = findLesson(state.current.lesson);
+    const hw = lessonRec(lesson.id).homework;
+    hw.topic = actionEl.dataset.topicId || '';
+    if (hw.topic) markAutoTask(lesson.id, 'theme');
     hw.done = lesson.homework.tasks.every((_, i) => !!hw.tasks[i]);
     saveProgress();
     render();
-    toast('Тема выбрана. Скачай шаблон и заполняй первые слайды.');
+    toast('Тема выбрана. Скачай шаблон — и оформляй два слайда.');
+  }
+  else if (a === 'refreshTopics') {
+    const lesson = findLesson(state.current.lesson);
+    const hw = lessonRec(lesson.id).homework;
+    const max = topicBatchCount(lesson.homework) - 1;
+    hw.topicBatch = Math.min((Number(hw.topicBatch) || 0) + 1, max);
+    saveProgress();
+    render();
+    toast(hw.topicBatch >= max ? 'Показаны все темы из банка.' : 'Новая подборка тем.');
+  }
+  else if (a === 'changeTopic') {
+    const hw = lessonRec(state.current.lesson).homework;
+    hw.topic = '';
+    saveProgress();
+    render();
+    toast('Выбери другую тему из подборки.');
   }
   else if (a === 'begin') openLocation({ lesson: 1, section: 'mini', index: 0 }, true);
   else if (a === 'continue') {

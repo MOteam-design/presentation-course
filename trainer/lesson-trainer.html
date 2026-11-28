@@ -1,11 +1,11 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Патруль слайдов — тренажёры занятий 2–5</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Lora:ital,wght@0,500;0,600;1,500&display=swap">
-<link rel="stylesheet" href="trainer-lessons.css?v=9">
+<link rel="stylesheet" href="trainer-lessons.css?v=10">
 </head>
 <body>
 <header class="top">
@@ -54,7 +54,8 @@ const state = {
   matchPrinciple: null,
   order: [],
   build: new Set(),
-  orderAnswered: false
+  orderAnswered: false,
+  fbTab: 'correct'
 };
 
 const app = document.getElementById('app');
@@ -297,11 +298,15 @@ function renderFeedback(){
   const verdict = ok
     ? `<div class="verdict ok"><div class="verdict-icon">👍</div><div><div class="verdict-kicker">Верно</div><h1>Точно! Это лучший слайд</h1><p>Слайд работает на мысль, а не против неё.</p></div></div>`
     : `<div class="verdict no"><div class="verdict-icon">👎</div><div><div class="verdict-kicker">Неверно</div><h1>Это не лучший слайд</h1><p>Сейчас покажу, что с ним не так и какой слайд справляется лучше.</p></div></div>`;
+  const tab = state.fbTab === 'chosen' ? 'chosen' : 'correct';
   const comparison = ok
     ? `<div class="fb-single"><div class="fb-col-head good">✅ Твой ответ — верный</div><div class="fb-slide correct">${renderLS(correct)}</div></div>`
-    : `<div class="fb-compare">
-         <div><div class="fb-col-head bad">❌ Твой выбор</div><div class="fb-slide wrong">${renderLS(chosen)}</div></div>
-         <div><div class="fb-col-head good">✅ Правильный ответ</div><div class="fb-slide correct">${renderLS(correct)}</div></div>
+    : `<div class="fb-viewer">
+         <div class="fb-tabs" role="tablist">
+           <button class="fb-tab ${tab === 'correct' ? 'on' : ''}" data-action="fbTab" data-tab="correct" role="tab" aria-selected="${tab === 'correct'}">✅ Правильный ответ</button>
+           <button class="fb-tab ${tab === 'chosen' ? 'on' : ''}" data-action="fbTab" data-tab="chosen" role="tab" aria-selected="${tab === 'chosen'}">❌ Твой выбор</button>
+         </div>
+         <div class="fb-single"><div class="fb-slide ${tab === 'correct' ? 'correct' : 'wrong'}">${renderLS(tab === 'correct' ? correct : chosen)}</div></div>
        </div>`;
   app.innerHTML = `
     <div class="fb ${ok ? 'ok' : 'no'}">
@@ -733,6 +738,7 @@ function submitAnswer(){
   if (state.selected === null) return;
   const q = lessonData(state.lesson).questions[state.qIndex];
   if (state.selected === q.answer) state.score++;
+  state.fbTab = 'correct';
   state.screen = 'feedback';
   render();
 }
@@ -789,6 +795,7 @@ document.body.addEventListener('click', (e) => {
   else if (a === 'zoomClose') closeZoom();
   else if (a === 'zoomPick') pickZoom();
   else if (a === 'answer2') submitAnswer();
+  else if (a === 'fbTab') { state.fbTab = el.dataset.tab || 'correct'; renderFeedback(); }
   else if (a === 'next') nextQuestion();
   else if (a === 'answer3') submitErrors();
   else if (a === 'toChallenge') toChallenge();
@@ -832,3 +839,4 @@ if (start && window.LESSONS[start]) {
 </script>
 </body>
 </html>
+
