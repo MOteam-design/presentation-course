@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Патруль слайдов — тренажёры занятий 2–5</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Lora:ital,wght@0,500;0,600;1,500&display=swap">
-<link rel="stylesheet" href="trainer-lessons.css?v=11">
+<link rel="stylesheet" href="trainer-lessons.css?v=13">
 </head>
 <body>
 <header class="top">
@@ -256,7 +256,6 @@ function renderPrinciples(){
 function renderQuiz(){
   const L = lessonData(state.lesson);
   const q = L.questions[state.qIndex];
-  const sel = state.selected === null ? 0 : state.selected;
   app.innerHTML = `
     <div class="qhead">
       <div>
@@ -265,19 +264,11 @@ function renderQuiz(){
       </div>
       <div class="dots" aria-hidden="true">${L.questions.map((_,i) => `<span class="dot ${i < state.qIndex ? 'done' : i === state.qIndex ? 'now' : ''}"></span>`).join('')}</div>
     </div>
-    <p class="sub">${esc(q.hint || 'Выбери лучший слайд. Все три варианта — снизу; нажми на миниатюру, чтобы открыть её крупно.')}</p>
-    <div class="selected-preview">
-      <div class="selected-head">
-        <span class="lab" id="selectedLabel">${state.selected === null ? 'Просмотр' : 'Выбран'} · Вариант ${LETTERS[sel]}</span>
-        <span class="selected-tools"><span class="hint">Нажми на вариант снизу</span>
-          <button class="zoom-link" data-action="zoom" data-i="${sel}">⤢ Увеличить</button></span>
-      </div>
-      <div class="selected-slide" id="selectedSlide">${renderLS(q.variants[sel])}</div>
-    </div>
+    <p class="sub">${esc(q.hint || 'Три слайда — выбери лучший. Нажми на карточку.')}</p>
     <div class="slides">
       ${q.variants.map((v,i) => `
         <div class="slide-card ${state.selected === i ? 'sel' : ''}" data-action="slide" data-i="${i}" role="button" tabindex="0" aria-pressed="${state.selected === i}">
-          <div class="slide-card-top"><span class="variant-letter">Вариант ${LETTERS[i]}</span>
+          <div class="slide-card-top"><span class="variant-letter">Вариант ${LETTERS[i]}</span><span class="sel-mark" aria-hidden="true">${state.selected === i ? '✓ выбран' : ''}</span>
             <button class="zoom-btn" data-action="zoom" data-i="${i}" aria-label="Увеличить вариант ${LETTERS[i]}">⤢</button></div>
           ${renderLS(v)}
         </div>`).join('')}
@@ -629,6 +620,7 @@ function restoreResume(lesson){
 function render(){
   window.scrollTo({top:0, behavior:'instant' in window ? 'instant' : 'auto'});
   app.className = 'screen-' + state.screen;
+  document.body.dataset.screen = state.screen;
   saveResume();
   switch (state.screen) {
     case 'home': renderHome(); break;
@@ -714,14 +706,11 @@ function pickZoom(){
 function selectVariant(i){
   if (state.screen !== 'quiz') return;
   state.selected = i;
-  const q = lessonData(state.lesson).questions[state.qIndex];
-  const big = document.getElementById('selectedSlide');
-  if (big) big.innerHTML = renderLS(q.variants[i]);
-  const lab = document.getElementById('selectedLabel');
-  if (lab) lab.textContent = 'Выбран · Вариант ' + LETTERS[i];
   document.querySelectorAll('.slide-card').forEach((el, idx) => {
     el.classList.toggle('sel', idx === i);
     el.setAttribute('aria-pressed', idx === i ? 'true' : 'false');
+    const mark = el.querySelector('.sel-mark');
+    if (mark) mark.textContent = idx === i ? '✓ выбран' : '';
   });
   const btn = document.querySelector('[data-action="answer2"]');
   if (btn) btn.disabled = false;
@@ -835,5 +824,8 @@ if (start && window.LESSONS[start]) {
 </script>
 </body>
 </html>
+
+
+
 
 

@@ -27,7 +27,7 @@
         }
       ],
       trainer: {
-        src: 'trainer/lesson-1.html?v=3&embed=1',
+        src: 'trainer/lesson-1.html?v=5&embed=1',
         quizMax: 6,
         label: 'Тренажёр занятия 1'
       },
@@ -253,7 +253,7 @@
         }
       ],
       trainer: {
-        src: 'trainer/lesson-trainer.html?lesson=2&v=3&embed=1',
+        src: 'trainer/lesson-trainer.html?lesson=2&v=5&embed=1',
         quizMax: 10,
         label: 'Тренажёр занятия 2',
         challenge: 'Соедини принцип и слайд'
@@ -310,7 +310,7 @@
         }
       ],
       trainer: {
-        src: 'trainer/lesson-trainer.html?lesson=3&v=3&embed=1',
+        src: 'trainer/lesson-trainer.html?lesson=3&v=5&embed=1',
         quizMax: 10,
         label: 'Тренажёр занятия 3',
         challenge: 'Расставь блоки по порядку'
@@ -380,7 +380,7 @@
         }
       ],
       trainer: {
-        src: 'trainer/lesson-trainer.html?lesson=4&v=3&embed=1',
+        src: 'trainer/lesson-trainer.html?lesson=4&v=5&embed=1',
         quizMax: 10,
         label: 'Тренажёр занятия 4',
         challenge: 'Собери слайд из блоков'
@@ -437,7 +437,7 @@
         }
       ],
       trainer: {
-        src: 'trainer/lesson-trainer.html?lesson=5&v=3&embed=1',
+        src: 'trainer/lesson-trainer.html?lesson=5&v=5&embed=1',
         quizMax: 10,
         label: 'Тренажёр занятия 5',
         challenge: 'Расставь шаги выступления'
@@ -456,5 +456,9 @@
     }
   ]
 };
+
+
+
+
 
 

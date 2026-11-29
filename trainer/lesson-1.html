@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -9,7 +9,7 @@
 :root{
   --paper:#FFFFFF; --card:#FFFFFF; --ink:#172033; --muted:#64748B;
   --accent:#14B8A6; --accent-ink:#0F766E; --teal:#4F46E5; --purple:#8B5CF6;
-  --good:#16A34A; --good-bg:#DCFCE7; --bad:#EF4444; --bad-bg:#FEE2E2;
+  --good:#15803D; --good-bg:#DCFCE7; --bad:#B91C1C; --bad-bg:#FEE2E2;
   --line:#E2E8F0; --shadow:0 12px 30px rgba(15,23,42,.08);
   --display:'Manrope',Arial,sans-serif; --body:'Manrope',Verdana,sans-serif; --hand:'Lora',Georgia,serif;
 }
@@ -30,10 +30,10 @@ h2{font-family:var(--display);font-weight:800;font-size:clamp(20px,2.6vw,28px);m
 .btn{font-family:var(--display);font-weight:800;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:11px 22px;background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 6px 16px rgba(15,23,42,.10);transition:transform .08s,box-shadow .08s;line-height:1.2}
 .btn:hover{transform:translateY(-1px);box-shadow:0 9px 22px rgba(15,23,42,.13)}
 .btn:active{transform:translateY(0);box-shadow:0 3px 8px rgba(15,23,42,.10)}
-.btn.primary{background:var(--accent);color:var(--paper)}
+.btn.primary{background:var(--accent-ink);color:#fff} .btn.primary:hover{background:#0B5F58}
 .btn.small{padding:7px 14px;font-size:14px;box-shadow:0 4px 10px rgba(15,23,42,.08)}
 .btn:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:3px 3px 0 var(--line)}
-.btn:focus-visible,.slide-card:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.btn:focus-visible,.slide-card:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 
 /* главная */
 .levels{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:26px}
@@ -66,13 +66,13 @@ body.embed[data-screen="level2"] .selected-preview{flex:1;min-height:0;display:f
 body.embed[data-screen="level2"] .selected-slide{flex:1;min-height:0;align-items:center}
 body.embed[data-screen="level2"] .selected-slide .slide{height:100%;width:auto;max-width:100%;max-height:100%}
 body.embed[data-screen="level2"] .slides{flex:none}
-body.embed[data-screen="level2"] .slide-card .slide{height:120px;width:auto;max-width:100%}
+body.embed[data-screen="level2"] .footer{margin-top:auto}
 body.embed[data-screen="level3"] .l3-grid{margin-top:12px}
 @media (min-width:701px){
   /* Разбор: слайды — главное, всё остальное — компактные полосы вокруг. */
   body.embed[data-screen="feedback"] #app{height:calc(100vh - 24px);min-height:0;display:flex;flex-direction:column}
   body.embed[data-screen="feedback"] .fb{flex:1;min-height:0;display:flex;flex-direction:column}
-  body.embed[data-screen="feedback"] .verdict{flex:none;margin-bottom:8px;padding:7px 12px;gap:10px}
+  body.embed[data-screen="feedback"] .verdict{flex:none;margin-bottom:6px;padding:7px 12px;gap:10px}
   body.embed[data-screen="feedback"] .verdict-icon{font-size:30px}
   body.embed[data-screen="feedback"] .verdict h1{font-size:clamp(19px,2.2vw,26px);margin:0}
   body.embed[data-screen="feedback"] .verdict p{display:none}
@@ -82,11 +82,11 @@ body.embed[data-screen="level3"] .l3-grid{margin-top:12px}
   body.embed[data-screen="feedback"] .fb-col-head{flex:none;margin:0 0 4px;font-size:11px}
   body.embed[data-screen="feedback"] .fb-slide{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px;container-type:size}
   body.embed[data-screen="feedback"] .fb-slide .slide{width:min(100%,calc(100cqh * 16 / 9));height:auto;max-width:100%;max-height:none;aspect-ratio:16/9}
-  body.embed[data-screen="feedback"] .fb-why{flex:none;margin-top:6px;padding:8px 12px}
+  body.embed[data-screen="feedback"] .fb-why{flex:none;margin-top:4px;padding:6px 10px}
   body.embed[data-screen="feedback"] .fb-why .eyebrow{margin-bottom:1px;font-size:10px}
   body.embed[data-screen="feedback"] .fb-why p{font-size:13px;line-height:1.35;margin:0}
   body.embed[data-screen="feedback"] .fb-why .progress-note{display:none}
-  body.embed[data-screen="feedback"] .footer{flex:none;margin-top:5px;padding-top:6px}
+  body.embed[data-screen="feedback"] .footer{flex:none;margin-top:3px;padding-top:4px}
 }
 .selected-tools{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 .zoom-link{border:1px solid #99F6E4;background:#F0FDFA;color:var(--accent-ink);border-radius:7px;padding:4px 8px;font:700 11px/1 var(--body);cursor:pointer;white-space:nowrap}
@@ -109,13 +109,17 @@ body.zoom-open{overflow:hidden}
   body.embed[data-screen="level2"] .selected-slide .slide{height:auto;width:100%;max-width:none}
 }
 .selected-slide .slide img{image-rendering:-webkit-optimize-contrast}
-.slides{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:760px;margin:0 auto}
-.slide-card{border:2px solid transparent;border-radius:10px;padding:5px;background:#F1F5F9;cursor:pointer;transition:transform .1s,border-color .1s,background .1s;display:flex;flex-direction:column;gap:3px}
+.slides{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%;max-width:none;margin:0 auto}
+.slide-card{border:2px solid transparent;border-radius:14px;padding:7px;background:#F1F5F9;cursor:pointer;transition:transform .1s,border-color .1s,background .1s;display:flex;flex-direction:column;gap:6px}
 .slide-card:hover{transform:translateY(-1px)}
 .slide-card.sel{border-color:var(--accent);background:#CCFBF1}
+.slide-card .slide{height:auto;width:100%}
 .slide-card-top{display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:0 2px}
 .variant-letter{font-family:var(--display);font-weight:800;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0}
 .slide-card.sel .variant-letter{color:var(--accent-ink)}
+.sel-mark{font-family:var(--display);font-weight:800;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--accent-ink);white-space:nowrap}
+.zoom-btn{border:1px solid #99F6E4;background:#F0FDFA;color:var(--accent-ink);border-radius:7px;width:24px;height:24px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none;margin-left:auto;cursor:pointer}
+.zoom-btn:hover{background:#CCFBF1}
 .footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:14px;padding-top:10px;border-top:1px solid #E2E8F0}
 .hint{color:var(--muted);font-size:15px}
 
@@ -267,7 +271,7 @@ body.embed .result-actions{display:none}
 }
 @media (min-width:701px) and (max-width:960px){
   .levels{grid-template-columns:repeat(3,1fr)}
-  .slides{grid-template-columns:repeat(3,1fr);max-width:700px;margin:0 auto}
+  .slides{grid-template-columns:repeat(3,1fr);max-width:none;margin:0 auto}
   .slide-card{max-width:none;margin:0;width:auto}
   .l3-grid{grid-template-columns:1.12fr .88fr}
   .fb-compare{grid-template-columns:1fr 1fr}
@@ -285,8 +289,7 @@ body.embed .result-actions{display:none}
   body{padding-bottom:12px}
   main{padding-top:12px}
   .sub{margin-bottom:6px}
-  .selected-slide .slide{height:34vh}
-  .slides{max-width:700px}
+  .slides{max-width:none}
   .footer{margin-top:6px;padding-top:5px}
 }
 @media (max-height:740px){
@@ -586,22 +589,16 @@ function renderLevel2() {
     <div class="qhead">
       <div>
         <div class="eyebrow">Уровень II · ${state.qIndex + 1} из ${QUIZ.length}</div>
-        <h1 class="qtitle">Выберите слайд с лучшей структурой</h1>
+        <h1 class="qtitle">Выбери слайд с лучшей структурой</h1>
       </div>
       <div class="dots" aria-hidden="true">${QUIZ.map((_,i) => `<span class="dot ${i < state.qIndex ? 'done' : i === state.qIndex ? 'now' : ''}"></span>`).join('')}</div>
     </div>
-    <p class="sub">Тема: «${q.q}». Все три слайда снизу. Нажми на миниатюру — она откроется крупно сверху.</p>
-    <div class="selected-preview">
-      <div class="selected-head">
-        <span class="lab" id="selectedLabel">${state.selected === null ? 'Просмотр' : 'Выбран'} · Вариант ${'АБВ'[state.selected === null ? 0 : state.selected]}</span>
-        <span class="selected-tools"><span class="hint">Выбери лучший слайд</span><button class="zoom-link" data-action="zoom" data-i="${state.selected === null ? 0 : state.selected}">⤢ Увеличить</button></span>
-      </div>
-      <div class="selected-slide" id="selectedSlide">${renderSlide(q.variants[state.selected === null ? 0 : state.selected])}</div>
-    </div>
+    <p class="sub">Тема: «${q.q}». Три слайда — выбери лучший. Нажми на карточку.</p>
     <div class="slides">
       ${q.variants.map((v,i) => `
         <div class="slide-card ${state.selected === i ? 'sel' : ''}" data-action="slide" data-i="${i}" role="button" tabindex="0" aria-pressed="${state.selected === i}">
-          <div class="slide-card-top"><span class="variant-letter">Вариант ${'АБВ'[i]}</span></div>
+          <div class="slide-card-top"><span class="variant-letter">Вариант ${'АБВ'[i]}</span><span class="sel-mark" aria-hidden="true">${state.selected === i ? '✓ выбран' : ''}</span>
+            <button class="zoom-btn" data-action="zoom" data-i="${i}" aria-label="Увеличить вариант ${'АБВ'[i]}">⤢</button></div>
           ${renderSlide(v)}
         </div>`).join('')}
     </div>
@@ -792,14 +789,11 @@ function showHome() {
 function selectVariant(i) {
   if (state.screen !== 'level2') return;
   state.selected = i;
-  const q = QUIZ[state.qIndex];
-  const big = document.getElementById('selectedSlide');
-  if (big) big.innerHTML = renderSlide(q.variants[i]);
-  const lab = document.getElementById('selectedLabel');
-  if (lab) lab.textContent = 'Выбран · Вариант ' + 'АБВ'[i];
   document.querySelectorAll('.slide-card').forEach((el, idx) => {
     el.classList.toggle('sel', idx === i);
     el.setAttribute('aria-pressed', idx === i ? 'true' : 'false');
+    const mark = el.querySelector('.sel-mark');
+    if (mark) mark.textContent = idx === i ? '✓ выбран' : '';
   });
   const btn = document.querySelector('[data-action="answer2"]');
   if (btn) btn.disabled = false;
@@ -928,3 +922,4 @@ if (hash === 'level1' || hash === 'level2' || hash === 'level3') {
 </script>
 </body>
 </html>
+

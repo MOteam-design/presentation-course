@@ -62,8 +62,9 @@ function openStudentGate() {
   el.innerHTML = `<div class="student-card" role="dialog" aria-modal="true" aria-labelledby="studentGateTitle">
     <div class="eyebrow">Патруль слайдов · знакомство</div>
     <h1 id="studentGateTitle">Как тебя зовут?</h1>
-    <p>Имя нужно куратору: он проверяет работы и должен знать, чья это. Номер ученика присвоится автоматически — его увидишь ты и куратор.</p>
-    <input id="studentName" maxlength="40" placeholder="Имя" autocomplete="off" value="${esc(student ? student.name : '')}">
+    <p id="studentGateHint">Имя нужно куратору: он проверяет работы и должен знать, чья это. Номер ученика присвоится автоматически — его увидишь ты и куратор.</p>
+    <label class="visually-hidden" for="studentName">Как тебя зовут</label>
+    <input id="studentName" maxlength="40" placeholder="Имя" autocomplete="off" aria-describedby="studentGateHint" value="${esc(student ? student.name : '')}">
     <button class="btn primary" data-action="saveStudent">${student ? 'Сохранить имя' : 'Начать курс'} →</button>
     <small>Имя и номер сохранятся в этом браузере. Позже имя можно сменить.</small>
   </div>`;
@@ -89,7 +90,7 @@ function saveStudentProfile() {
   const gate = document.getElementById('studentGate');
   if (gate) gate.remove();
   render();
-  toast(isNew ? `Привет, ${name}! Твой номер ученика: ${s.id}` : 'Имя обновлено.');
+  toast(isNew ? `Привет, ${name}!` : 'Имя обновлено.');
 }
 
 /* ---------- прогресс ---------- */
@@ -298,6 +299,16 @@ function renderTop(lesson) {
   crumbsEl.textContent = `Занятие ${lesson.num} · ${lesson.title} · ${sectionName}`;
 }
 
+function nextStepLabel() {
+  for (const lesson of COURSE.lessons) {
+    const r = lessonRec(lesson.id);
+    const mini = lesson.minis.find(m => !r.minis[m.id]?.done);
+    if (mini) return `занятие ${lesson.num} · мини-лекция «${mini.title}»`;
+    if (!r.trainer.passed) return `занятие ${lesson.num} · тренажёр`;
+    if (!homeworkApproved(lesson.id)) return `занятие ${lesson.num} · домашнее задание`;
+  }
+  return '';
+}
 function renderProgress() {
   const stats = courseStats();
   document.getElementById('progressLabel').textContent = stats.percent + '%';
@@ -305,9 +316,10 @@ function renderProgress() {
   document.getElementById('progressBar').style.width = stats.percent + '%';
   document.getElementById('topBar').style.width = stats.percent + '%';
   const doneLessons = COURSE.lessons.filter(l => lessonStats(l).complete).length;
+  const next = nextStepLabel();
   document.getElementById('progressHint').textContent = doneLessons === COURSE.lessons.length
-    ? `Курс пройден полностью · ${stats.done} из ${stats.total} шагов`
-    : `${stats.done} из ${stats.total} шагов · ${stats.percent}% · ${doneLessons} из 5 занятий`;
+    ? 'Курс пройден полностью'
+    : next ? `Дальше: ${next}` : 'Начни с первого занятия';
 }
 
 function renderHero(lesson) {
@@ -347,10 +359,13 @@ function renderContentStart() {
           ${last && !allDone ? '<button class="btn ghost" data-action="begin">Начать с начала</button>' : ''}
         </div>
         ${last ? `<p class="start-return">Ты остановился на: занятие ${lastLesson.num} · ${esc(lastSection)}. Продолжим с этого места.</p>` : ''}
-        <p class="start-student">Ученик: <b>${esc(student ? student.name : '')}</b> · № ${esc(student ? student.id : '')} <button class="link-btn" data-action="renameStudent">сменить имя</button></p>
+        <p class="start-student">Привет, <b>${esc(student ? student.name : '')}</b>! <button class="link-btn" data-action="renameStudent">сменить имя</button></p>
       </div>
       <div class="start-poster" aria-hidden="true">
-        <img src="assets/logo.svg" alt="">
+        <div class="poster-duo">
+          <img class="poster-avatar av-pixel" src="assets/characters/pixel.jpg" alt="">
+          <img class="poster-avatar av-sketch" src="assets/characters/sketch.jpg" alt="">
+        </div>
         <div class="poster-tile poster-slides"><b>07</b><span>слайдов</span></div>
         <div class="poster-tile poster-time"><b>2:00</b><span>выступление</span></div>
         <div class="poster-spark">✦</div>
@@ -391,8 +406,8 @@ function renderCuratorPage() {
       <div class="eyebrow">Патруль слайдов · служебный вход</div>
       <h1>Кабинет куратора</h1>
       <p>Здесь лежат работы учеников. Проверь слайд, напиши комментарий и прими работу или верни на доработку.</p>
-      <div class="curator-login-row"><input id="curatorCode" type="password" placeholder="Код куратора" autocomplete="off"><button class="btn primary" data-action="unlockCurator">Войти</button></div>
-      <p class="hint">Демо-код: <b>kurator</b>. Его можно изменить в начале app.js.</p>
+      <div class="curator-login-row"><label class="visually-hidden" for="curatorCode">Код куратора</label><input id="curatorCode" type="password" placeholder="Код куратора" autocomplete="off"><button class="btn primary" data-action="unlockCurator">Войти</button></div>
+      <p class="hint">Код куратора выдан отдельно. Если забыли — смотрите памятку «Куратор — как проверить работу».</p>
     </section>`;
     return;
   }
@@ -522,7 +537,7 @@ function renderContent(lesson) {
   if (state.current.section === 'mini') body = renderMini(lesson, state.current.index);
   else if (state.current.section === 'trainer') body = renderTrainer(lesson);
   else body = renderHomework(lesson);
-  contentEl.innerHTML = (state.current.section === 'mini' ? renderHero(lesson) : '') + body;
+  contentEl.innerHTML = body;
   if (state.current.section === 'mini') attachVideo(lesson, findMini(lesson, state.current.index));
   if (state.current.section === 'homework') attachHomeworkEvents(lesson);
   if (state.current.section === 'trainer' && state.activeTrainer) attachTrainerFrame();
@@ -539,9 +554,13 @@ function renderMini(lesson, index) {
   return `<section class="section" data-mini="${mini.id}">
     <div class="section-head">
       <div>
-        <div class="eyebrow">Мини-лекция ${index + 1} · ${esc(mini.duration)}</div>
+        <div class="eyebrow">Занятие ${lesson.num} · ${esc(lesson.title)} · ${esc(mini.duration)}</div>
         <h2>${esc(mini.title)}</h2>
         <p>${esc(mini.summary)}</p>
+        <div class="mini-links">
+          <a class="chip" href="${hashFor({ lesson: lesson.id, section: 'trainer', index: 0 })}" data-goto="${lesson.id}/trainer/0">Тренажёр</a>
+          <a class="chip" href="${hashFor({ lesson: lesson.id, section: 'homework', index: 0 })}" data-goto="${lesson.id}/homework/0">Домашнее задание</a>
+        </div>
       </div>
       <span class="chip ${rec.done ? 'good' : ''}">${rec.done ? 'Изучено' : 'Видео'}</span>
     </div>
@@ -971,7 +990,7 @@ function renderTopicChoices(lesson) {
   if (!hw.topics || !hw.topics.length) return '';
   const rec = lessonRec(lesson.id).homework;
   const chosen = rec.topic || '';
-  const guide = hw.guide ? `<a class="hw-link" href="${esc(hw.guide)}" download>Как пользоваться шаблонами (DOCX)</a>` : '';
+  const guide = hw.guide ? `<a class="hw-link" href="${esc(hw.guide)}" download>Как пользоваться шаблонами (Word)</a>` : '';
 
   if (chosen) {
     const t = hw.topics.find(x => x.id === chosen);
@@ -988,14 +1007,25 @@ function renderTopicChoices(lesson) {
           <p>Осталось скачать шаблон и оформить два слайда. Передумал — нажми «Сменить тему».</p></div>
           <button class="btn small ghost" data-action="changeTopic">Сменить тему</button>
         </div>
-        <article class="topic-card chosen topic-card-single" style="--topic-color:${esc(color)}">
-          <div class="topic-top"><span class="topic-subject">${esc(subject)}</span><span class="topic-num">${isOwn ? '+' : '✓'}</span></div>
-          <h4>${esc(title)}</h4>
-          <p class="topic-hook">${esc(hook)}</p>
-          <div class="topic-actions">
-            <a class="btn small primary" href="${esc(template)}" download data-topic-template="${lesson.id}">Скачать шаблон →</a>
-          </div>
-        </article>
+        <div class="topics-chosen-grid">
+          <article class="topic-card chosen topic-card-single" style="--topic-color:${esc(color)}">
+            <div class="topic-top"><span class="topic-subject">${esc(subject)}</span><span class="topic-num">${isOwn ? '+' : '✓'}</span></div>
+            <h4>${esc(title)}</h4>
+            <p class="topic-hook">${esc(hook)}</p>
+            <div class="topic-actions">
+              <a class="btn small primary" href="${esc(template)}" download data-topic-template="${lesson.id}">Скачать шаблон →</a>
+            </div>
+          </article>
+          <aside class="hw-next">
+            <div class="eyebrow">Что дальше</div>
+            <ol class="hw-next-list">
+              <li>Скачай шаблон.</li>
+              <li>Оформи два слайда: титул и главную мысль.</li>
+              <li>Отметь пункты и прикрепи работу.</li>
+            </ol>
+            <button class="btn small ghost" data-action="scrollChecklist">К чек-листу ↓</button>
+          </aside>
+        </div>
       </div>`;
     }
   }
@@ -1023,8 +1053,8 @@ function renderTopicChoices(lesson) {
         <p class="topic-hook">${esc(t.hook)}</p>
         <p class="topic-example">${esc(t.example)}</p>
         <div class="topic-actions">
-          <a class="btn small primary" href="${esc(t.template)}" download data-topic-template="${lesson.id}">Скачать шаблон →</a>
-          <button class="btn small ghost" data-action="chooseTopic" data-topic-id="${esc(t.id)}">Выбрать</button>
+          <button class="btn small primary" data-action="chooseTopic" data-topic-id="${esc(t.id)}">Выбрать</button>
+          <a class="topic-download" href="${esc(t.template)}" download data-topic-template="${lesson.id}">↓ Скачать шаблон</a>
         </div>
       </article>`).join('')}
       ${hw.ownTopic ? `<article class="topic-card topic-own">
@@ -1033,8 +1063,8 @@ function renderTopicChoices(lesson) {
         <p class="topic-hook">${esc(hw.ownTopic.prompt)}</p>
         <p class="topic-example">Пустой шаблон с подсказками на каждом слайде — для темы, которую выберешь сам.</p>
         <div class="topic-actions">
-          <a class="btn small ghost" href="${esc(hw.ownTopic.template)}" download data-topic-template="${lesson.id}">Скачать пустой шаблон →</a>
-          <button class="btn small ghost" data-action="chooseTopic" data-topic-id="own">Выбрать</button>
+          <button class="btn small primary" data-action="chooseTopic" data-topic-id="own">Выбрать</button>
+          <a class="topic-download" href="${esc(hw.ownTopic.template)}" download data-topic-template="${lesson.id}">↓ Скачать пустой шаблон</a>
         </div>
       </article>` : ''}
     </div>
@@ -1065,11 +1095,13 @@ function renderHomework(lesson) {
       <span class="chip ${approved ? 'good' : ''}">${doneCount} из ${lesson.homework.tasks.length}${sub ? ' · ' + statusText(sub.status) : ''}</span>
     </div>
     ${renderTopicChoices(lesson)}
-    ${lesson.homework.tasks.map((task, i) => `<label class="hw-task ${h.tasks[i] ? 'done' : ''}">
-      <input type="checkbox" data-hw="${i}" ${h.tasks[i] ? 'checked' : ''}>
-      <span>${esc(task)}</span>
-    </label>`).join('')}
-    ${lesson.homework.template ? `<a class="hw-link" href="${esc(lesson.homework.template)}" download>Справочная информация и подсказка — посмотри ещё раз, если забыл, как делать (DOCX)</a>` : ''}
+    <div class="hw-checklist" id="hwChecklist">
+      ${lesson.homework.tasks.map((task, i) => `<label class="hw-task ${h.tasks[i] ? 'done' : ''}">
+        <input type="checkbox" data-hw="${i}" ${h.tasks[i] ? 'checked' : ''}>
+        <span>${esc(task)}</span>
+      </label>`).join('')}
+    </div>
+    ${lesson.homework.template ? `<a class="hw-link" href="${esc(lesson.homework.template)}" download>Справочная информация и подсказка — посмотри ещё раз, если забыл, как делать (Word)</a>` : ''}
     ${renderCuratorBox(lesson)}
     <div class="section-nav">
       <span class="hint">${nextHint}</span>
@@ -1331,6 +1363,10 @@ document.addEventListener('click', (e) => {
     saveProgress();
     render();
     toast('Выбери другую тему из подборки.');
+  }
+  else if (a === 'scrollChecklist') {
+    const el = document.getElementById('hwChecklist');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   else if (a === 'begin') openLocation({ lesson: 1, section: 'mini', index: 0 }, true);
   else if (a === 'continue') {
