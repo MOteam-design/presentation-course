@@ -340,6 +340,7 @@ img{max-width:100%}
 .submission-thumb{max-width:180px;max-height:130px;border-radius:7px;display:block;margin-left:auto}
 .submission-loading{font-size:11px;color:var(--muted)}
 .submission-open{font-size:12px;font-weight:800;color:var(--accent-deep);margin-left:auto}
+.upload-warning{margin:0 0 8px;padding:9px 11px;border:1px solid #FDE68A;border-radius:10px;background:#FFFBEB;color:#92400E;font-size:12px;line-height:1.4}
 .upload-zone-video{margin-top:8px;border-color:#7DD3FC;background:#F0F9FF}
 .upload-zone-video:hover{border-color:#0284C7;background:#E0F2FE}
 .upload-video-preview{flex-direction:column;align-items:stretch}

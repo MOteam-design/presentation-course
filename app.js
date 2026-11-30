@@ -990,6 +990,7 @@ function renderCuratorBox(lesson) {
     ${canUpload ? `<div class="upload-box">
       ${revise ? '<p class="upload-hint">Исправь работу и прикрепи новые файлы.</p>' : ''}
       ${final ? '<p class="upload-hint">Нужны оба файла: презентация и видео выступления.</p>' : ''}
+      ${!CURATOR_API() ? '<p class="upload-hint upload-warning">Это публичная версия сайта. Работа сохранится только в этом браузере — куратор увидит её при сдаче через локальный мостик.</p>' : ''}
       <p class="upload-student">Работа уйдёт от имени <b>${esc(student ? student.name : 'Ученик')}</b> · № ${esc(student ? student.id : '—')}</p>
       <label class="upload-zone" for="hwFile">
         <input type="file" id="hwFile" accept="${final ? '.pptx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'image/*,.pdf'}" hidden>
