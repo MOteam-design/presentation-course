@@ -989,6 +989,7 @@ function renderCuratorBox(lesson) {
     </div>` : ''}
     ${canUpload ? `<div class="upload-box">
       ${revise ? '<p class="upload-hint">Исправь работу и прикрепи новые файлы.</p>' : ''}
+      ${final ? '<p class="upload-hint">Нужны оба файла: презентация и видео выступления.</p>' : ''}
       <p class="upload-student">Работа уйдёт от имени <b>${esc(student ? student.name : 'Ученик')}</b> · № ${esc(student ? student.id : '—')}</p>
       <label class="upload-zone" for="hwFile">
         <input type="file" id="hwFile" accept="${final ? '.pptx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'image/*,.pdf'}" hidden>
