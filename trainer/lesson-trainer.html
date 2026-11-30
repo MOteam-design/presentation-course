@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Патруль слайдов — тренажёры занятий 2–5</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Lora:ital,wght@0,500;0,600;1,500&display=swap">
-<link rel="stylesheet" href="trainer-lessons.css?v=13">
+<link rel="stylesheet" href="trainer-lessons.css?v=14">
 </head>
 <body>
 <header class="top">
@@ -31,7 +31,7 @@
   </div>
 </div>
 
-<script src="lesson-trainer-data.js?v=6"></script>
+<script src="lesson-trainer-data.js?v=7"></script>
 <script>
 const KEY = 'slide-patrol-lessons-v1';
 let progress = {};
@@ -821,11 +821,18 @@ const start = params.get('lesson');
 if (start && window.LESSONS[start]) {
   if (!restoreResume(start)) startLesson(start);
 }
-</script>
+function postTrainerHeight(){
+  if (!EMBED) return;
+  const h = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+  try { parent.postMessage({type:'trainer-resize', height:h}, '*'); } catch(e) {}
+}
+if (EMBED) {
+  new ResizeObserver(() => requestAnimationFrame(postTrainerHeight)).observe(app);
+  window.addEventListener('load', postTrainerHeight);
+  requestAnimationFrame(postTrainerHeight);
+}</script>
 </body>
 </html>
-
-
 
 
 

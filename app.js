@@ -1,4 +1,4 @@
-/* Курс «Презентация, которую досмотрят» — общий плеер курса. */
+﻿/* Курс «Презентация, которую досмотрят» — общий плеер курса. */
 const COURSE = window.COURSE;
 const STORAGE_KEY = 'slide-patrol-course-v1';
 const CURATOR_CODE = 'kurator';
@@ -12,6 +12,7 @@ const state = {
   activeTrainer: null,
   notesTimer: null,
   pendingUpload: null,
+  pendingVideo: null,
   remoteTimers: {}
 };
 
@@ -353,7 +354,7 @@ function renderContentStart() {
       <div class="start-copy">
         <div class="eyebrow">Курс · 5 занятий · 10–15 лет</div>
         <h1>Сделай презентацию,<br><em>которую досмотрят</em></h1>
-        <p class="start-lead">К финалу у тебя будет <b>7 слайдов</b> и выступление на <b>2 минуты</b>. Такое, что учитель упадёт в обморок от того, как классно ты это сделал. <span>В хорошем смысле.</span></p>
+        <p class="start-lead">К финалу у тебя будет <b>7 слайдов</b> и выступление на <b>3–4 минуты</b>. Такое, что учитель упадёт в обморок от того, как классно ты это сделал. <span>В хорошем смысле.</span></p>
         <div class="start-actions">
           <button class="btn primary" data-action="${ctaAction}">${cta} →</button>
           ${last && !allDone ? '<button class="btn ghost" data-action="begin">Начать с начала</button>' : ''}
@@ -374,7 +375,7 @@ function renderContentStart() {
 
     <div class="start-outcomes">
       <div class="start-outcome"><span class="outcome-num">01</span><h3>7 слайдов</h3><p>Семь слайдов, которые складываются в одну историю.</p></div>
-      <div class="start-outcome"><span class="outcome-num">02</span><h3>2 минуты</h3><p>Выступление, которое не читают со слайда.</p></div>
+      <div class="start-outcome"><span class="outcome-num">02</span><h3>3–4 минуты</h3><p>Выступление, которое не читают со слайда.</p></div>
       <div class="start-outcome"><span class="outcome-num">03</span><h3>Разбор куратора</h3><p>Что уже хорошо и что стоит улучшить.</p></div>
     </div>
 
@@ -677,7 +678,7 @@ function renderTrainer(lesson) {
       <div class="trainer-stage" id="trainerStage">
         <div class="trainer-bar"><span><b>Идёт попытка ${state.activeTrainer.attempt}</b> · не закрывай окно до результата</span>
           <button class="btn small ghost" data-action="cancelTrainer">Выйти</button></div>
-        <iframe id="trainerFrame" title="Тренажёр" src="${esc(state.activeTrainer.src)}"></iframe>
+        <iframe id="trainerFrame" title="Тренажёр" src="${esc(state.activeTrainer.src)}" scrolling="no"></iframe>
       </div>
     </section>`;
   }
@@ -806,7 +807,7 @@ function handleTrainerResult(data) {
   });
   if (!alreadyPassed) {
     t.passed = pass;
-    t.needsReview = !pass;
+    t.needsReview = !pass && t.used >= 3;
   }
   if (pass) {
     t.passed = true;
@@ -895,7 +896,19 @@ function readFileAsDataURL(file) {
   });
 }
 function nl2br(value) { return esc(value || '').replace(/\n/g, '<br>'); }
-function fileKind(type) { return type === 'application/pdf' ? 'PDF' : 'изображение'; }
+function fileKind(type) {
+  const t = String(type || '');
+  if (t === 'application/pdf') return 'PDF';
+  if (t.includes('presentation') || t.includes('powerpoint')) return 'PPTX';
+  if (t.startsWith('video/')) return 'видео';
+  return 'изображение';
+}
+function fileIcon(type) {
+  const t = String(type || '');
+  if (t.startsWith('video/')) return '🎬';
+  if (t.includes('presentation') || t.includes('powerpoint') || t === 'application/pdf') return '📄';
+  return '🖼';
+}
 function statusText(status) {
   return ({
     approved: 'Проверено',
@@ -916,20 +929,30 @@ function statusClass(status) {
 }
 
 function renderSubmissionFile(sub) {
-  if (sub.remoteId) {
-    const url = `${CURATOR_API()}/files/${encodeURIComponent(sub.remoteId)}`;
-    return `<div class="submission-file">
-      <span class="submission-file-icon">${sub.fileType === 'application/pdf' ? '📄' : '🖼'}</span>
-      <div><b>${esc(sub.fileName)}</b><small>${fileKind(sub.fileType)} · ${Math.round((sub.fileSize || 0) / 1024)} КБ · отправлено куратору</small></div>
-      ${sub.fileType === 'application/pdf' ? '' : `<img class="submission-thumb" src="${esc(url)}" alt="Работа ученика">`}
-      <a class="submission-open" href="${esc(url)}" target="_blank" rel="noopener">Открыть</a>
-    </div>`;
-  }
-  return `<div class="submission-file" id="submissionPreview" data-file-id="${esc(sub.id)}" data-file-type="${esc(sub.fileType)}">
-    <span class="submission-file-icon">${sub.fileType === 'application/pdf' ? '📄' : '🖼'}</span>
-    <div><b>${esc(sub.fileName)}</b><small>${fileKind(sub.fileType)} · ${Math.round((sub.fileSize || 0) / 1024)} КБ</small></div>
-    <span class="submission-loading">Загружаем превью…</span>
-  </div>`;
+  const remote = !!sub.remoteId;
+  const url = remote ? `${CURATOR_API()}/files/${encodeURIComponent(sub.remoteId)}` : '';
+  const videoUrl = remote && sub.videoName ? `${CURATOR_API()}/files/${encodeURIComponent(sub.remoteId)}/video` : '';
+  const isImage = String(sub.fileType || '').startsWith('image/');
+  const presentation = remote
+    ? `<div class="submission-file">
+        <span class="submission-file-icon">${fileIcon(sub.fileType)}</span>
+        <div><b>${esc(sub.fileName)}</b><small>${fileKind(sub.fileType)} · ${Math.round((sub.fileSize || 0) / 1024)} КБ · отправлено куратору</small></div>
+        ${isImage ? `<img class="submission-thumb" src="${esc(url)}" alt="Работа ученика">` : ''}
+        <a class="submission-open" href="${esc(url)}" target="_blank" rel="noopener">Открыть</a>
+      </div>`
+    : `<div class="submission-file" id="submissionPreview" data-file-id="${esc(sub.id)}" data-file-type="${esc(sub.fileType)}">
+        <span class="submission-file-icon">${fileIcon(sub.fileType)}</span>
+        <div><b>${esc(sub.fileName)}</b><small>${fileKind(sub.fileType)} · ${Math.round((sub.fileSize || 0) / 1024)} КБ</small></div>
+        <span class="submission-loading">Загружаем превью…</span>
+      </div>`;
+  const video = sub.videoName
+    ? `<div class="submission-file submission-file-video">
+        <span class="submission-file-icon">🎬</span>
+        <div><b>${esc(sub.videoName)}</b><small>видео выступления · ${Math.round((sub.videoSize || 0) / 1024)} КБ</small></div>
+        ${remote ? `<video class="submission-video" src="${esc(videoUrl)}" controls preload="metadata"></video>` : `<div id="submissionVideo" data-video-id="${esc(sub.videoId || '')}"><span class="submission-loading">Загружаем видео…</span></div>`}
+      </div>`
+    : '';
+  return presentation + video;
 }
 function renderCuratorBox(lesson) {
   const h = lessonRec(lesson.id).homework;
@@ -940,13 +963,17 @@ function renderCuratorBox(lesson) {
   const revise = status === 'revise';
   const failed = status === 'error';
   const canUpload = !sub || revise || failed;
+  const final = lesson.id === 5;
   const uploadPreview = state.pendingUpload
     ? `<div class="upload-preview">${state.pendingUpload.dataUrl && String(state.pendingUpload.type).startsWith('image/') ? `<img src="${state.pendingUpload.dataUrl}" alt="Выбранный слайд">` : ''}<b>${esc(state.pendingUpload.name)}</b><small>${Math.round(state.pendingUpload.size / 1024)} КБ</small></div>`
     : '';
+  const videoPreview = state.pendingVideo
+    ? `<div class="upload-preview upload-video-preview"><video src="${state.pendingVideo.dataUrl}" controls preload="metadata"></video><b>${esc(state.pendingVideo.name)}</b><small>${Math.round(state.pendingVideo.size / 1024)} КБ</small></div>`
+    : '';
   return `<div class="curator-card ${statusClass(status)}">
     <div class="curator-head">
-      <div><span class="curator-badge">Куратор</span><h3>Сдай слайд на проверку</h3>
-      <p>Куратор посмотрит, совпадает ли работа с темой занятия, и напишет, что хорошо, а что улучшить.</p></div>
+      <div><span class="curator-badge">Куратор</span><h3>${final ? 'Сдай финальную работу' : 'Сдай слайд на проверку'}</h3>
+      <p>${final ? 'Куратор оценит презентацию и выступление по четырём критериям: мысль и структура, заголовки и текст, визуальные доказательства, подача.' : 'Куратор посмотрит, совпадает ли работа с темой занятия, и напишет, что хорошо, а что улучшить.'}</p></div>
       <span class="curator-status ${statusClass(status)}">${status === 'new' ? 'Не сдано' : statusText(status)}</span>
     </div>
     ${sub ? `<div class="submission-box">
@@ -961,18 +988,24 @@ function renderCuratorBox(lesson) {
       </div>
     </div>` : ''}
     ${canUpload ? `<div class="upload-box">
-      ${revise ? '<p class="upload-hint">Исправь работу и прикрепи новый файл.</p>' : ''}
+      ${revise ? '<p class="upload-hint">Исправь работу и прикрепи новые файлы.</p>' : ''}
       <p class="upload-student">Работа уйдёт от имени <b>${esc(student ? student.name : 'Ученик')}</b> · № ${esc(student ? student.id : '—')}</p>
       <label class="upload-zone" for="hwFile">
-        <input type="file" id="hwFile" accept="image/*,.pdf" hidden>
+        <input type="file" id="hwFile" accept="${final ? '.pptx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'image/*,.pdf'}" hidden>
         <span class="upload-plus">＋</span>
-        <span><b>Выбери фото или PDF</b><small>Слайд, скриншот или готовая работа · до 12 МБ</small></span>
+        <span><b>${final ? 'Презентация: PPTX или PDF' : 'Выбери фото или PDF'}</b><small>${final ? 'Все 7 слайдов · до 20 МБ' : 'Слайд, скриншот или готовая работа · до 12 МБ'}</small></span>
       </label>
       <div id="uploadPreview">${uploadPreview}</div>
+      ${final ? `<label class="upload-zone upload-zone-video" for="hwVideo">
+        <input type="file" id="hwVideo" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" hidden>
+        <span class="upload-plus">▶</span>
+        <span><b>Видео выступления</b><small>MP4, MOV или WebM · до 80 МБ</small></span>
+      </label>
+      <div id="videoPreview">${videoPreview}</div>` : ''}
       <div class="upload-fields">
-        <textarea id="hwFileNote" class="curator-note" maxlength="500" placeholder="Что важно проверить? Например: «Я не уверен, что заголовок — мысль»">${esc(sub && sub.note ? sub.note : '')}</textarea>
+        <textarea id="hwFileNote" class="curator-note" maxlength="500" placeholder="${final ? 'Что важно проверить? Например: «Я не уверен, что вывод звучит как действие»' : 'Что важно проверить? Например: «Я не уверен, что заголовок — мысль»'}">${esc(sub && sub.note ? sub.note : '')}</textarea>
       </div>
-      <button class="btn primary" data-action="submitHomework">Отправить куратору →</button>
+      <button class="btn primary" data-action="submitHomework">${final ? 'Отправить финальную работу →' : 'Отправить куратору →'}</button>
     </div>` : ''}
   </div>`;
 }
@@ -1101,6 +1134,10 @@ function renderHomework(lesson) {
         <span>${esc(task)}</span>
       </label>`).join('')}
     </div>
+    ${lesson.homework.rubric ? `<div class="hw-rubric">
+      <div class="hw-rubric-head"><div class="eyebrow">Как оценят финал</div><h3>Прозрачные критерии</h3><p>Проверь себя до сдачи: 1 — нужно доработать, 2 — получилось, 3 — получилось отлично.</p></div>
+      <div class="hw-rubric-grid">${lesson.homework.rubric.map(r => `<div class="rubric-card"><b>${esc(r.title)}</b><ol>${r.levels.map((l, i) => `<li><span>${i + 1}</span>${esc(l)}</li>`).join('')}</ol></div>`).join('')}</div>
+    </div>` : ''}
     ${lesson.homework.template ? `<a class="hw-link" href="${esc(lesson.homework.template)}" download>Справочная информация и подсказка — посмотри ещё раз, если забыл, как делать (Word)</a>` : ''}
     ${renderCuratorBox(lesson)}
     <div class="section-nav">
@@ -1118,23 +1155,53 @@ function renderHomework(lesson) {
 }
 
 function attachHomeworkEvents(lesson) {
+  const final = lesson.id === 5;
   const file = document.getElementById('hwFile');
   if (file) {
     file.addEventListener('change', async () => {
       const f = file.files && file.files[0];
       if (!f) return;
-      if (f.size > 12 * 1024 * 1024) { toast('Файл больше 12 МБ. Сожми фото или сделай скриншот поменьше.'); file.value = ''; return; }
+      const limitMb = final ? 20 : 12;
+      if (f.size > limitMb * 1024 * 1024) { toast(`Файл больше ${limitMb} МБ. Сожми файл или сделай PDF поменьше.`); file.value = ''; return; }
       try {
         const dataUrl = await readFileAsDataURL(f);
-        state.pendingUpload = { name: f.name, type: f.type || 'image/jpeg', size: f.size, dataUrl };
+        let type = f.type || '';
+        if (!type) {
+          const ext = f.name.split('.').pop().toLowerCase();
+          type = ext === 'pptx' ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+            : ext === 'pdf' ? 'application/pdf' : 'image/jpeg';
+        }
+        state.pendingUpload = { name: f.name, type, size: f.size, dataUrl };
         const box = document.getElementById('uploadPreview');
-        if (box) box.innerHTML = `<div class="upload-preview">${dataUrl ? `<img src="${dataUrl}" alt="Выбранный слайд">` : ''}<b>${esc(f.name)}</b><small>${Math.round(f.size / 1024)} КБ</small></div>`;
-        toast('Файл выбран. Добавь комментарий и отправь куратору.');
+        if (box) box.innerHTML = `<div class="upload-preview">${String(type).startsWith('image/') ? `<img src="${dataUrl}" alt="Выбранный слайд">` : ''}<b>${esc(f.name)}</b><small>${fileKind(type)} · ${Math.round(f.size / 1024)} КБ</small></div>`;
+        toast(final ? 'Презентация выбрана. Теперь добавь видео выступления.' : 'Файл выбран. Добавь комментарий и отправь куратору.');
       } catch (e) { toast('Не получилось прочитать файл. Попробуй ещё раз.'); }
+    });
+  }
+  const video = document.getElementById('hwVideo');
+  if (video) {
+    video.addEventListener('change', async () => {
+      const f = video.files && video.files[0];
+      if (!f) return;
+      if (f.size > 80 * 1024 * 1024) { toast('Видео больше 80 МБ. Сожми его до 720p или запиши короче.'); video.value = ''; return; }
+      try {
+        const dataUrl = await readFileAsDataURL(f);
+        let type = f.type || '';
+        if (!type) {
+          const ext = f.name.split('.').pop().toLowerCase();
+          type = ext === 'mov' ? 'video/quicktime' : ext === 'webm' ? 'video/webm' : 'video/mp4';
+        }
+        state.pendingVideo = { name: f.name, type, size: f.size, dataUrl };
+        const box = document.getElementById('videoPreview');
+        if (box) box.innerHTML = `<div class="upload-preview upload-video-preview"><video src="${dataUrl}" controls preload="metadata"></video><b>${esc(f.name)}</b><small>${Math.round(f.size / 1024)} КБ</small></div>`;
+        toast('Видео выбрано. Можно отправлять.');
+      } catch (e) { toast('Не получилось прочитать видео. Попробуй файл поменьше.'); }
     });
   }
   const preview = document.getElementById('submissionPreview');
   if (preview) hydrateSubmissionPreview(preview);
+  const videoPreview = document.getElementById('submissionVideo');
+  if (videoPreview) hydrateSubmissionVideo(videoPreview);
   const sub = homeworkSubmission(lesson.id);
   if (sub && sub.remoteId && ['pending', 'reviewing', 'ready'].includes(sub.status)) {
     scheduleRemotePoll(lesson.id, 150);
@@ -1187,8 +1254,9 @@ async function hydrateSubmissionPreview(el) {
   try {
     const payload = await loadCuratorFile(id);
     if (!payload) { const l = el.querySelector('.submission-loading'); if (l) l.textContent = 'Файл не найден в этом браузере'; return; }
-    if (payload.type === 'application/pdf') {
-      el.querySelector('.submission-loading').outerHTML = `<a class="submission-open" href="${payload.dataUrl}" target="_blank" rel="noopener">Открыть PDF</a>`;
+    if (!String(payload.type || '').startsWith('image/')) {
+      const label = fileKind(payload.type);
+      el.querySelector('.submission-loading').outerHTML = `<a class="submission-open" href="${payload.dataUrl}" download="${esc(payload.name || 'work')}" rel="noopener">Скачать ${label}</a>`;
     } else {
       const img = document.createElement('img');
       img.src = payload.dataUrl; img.alt = payload.name || 'Работа ученика';
@@ -1198,14 +1266,30 @@ async function hydrateSubmissionPreview(el) {
     const l = el.querySelector('.submission-loading'); if (l) l.textContent = 'Превью недоступно';
   }
 }
+async function hydrateSubmissionVideo(el) {
+  const id = el.dataset.videoId;
+  if (!id) return;
+  try {
+    const payload = await loadCuratorFile(id);
+    if (!payload) { const l = el.querySelector('.submission-loading'); if (l) l.textContent = 'Видео не найдено в этом браузере'; return; }
+    const v = document.createElement('video');
+    v.src = payload.dataUrl; v.controls = true; v.preload = 'metadata'; v.className = 'submission-video';
+    el.replaceChildren(v);
+  } catch (e) {
+    const l = el.querySelector('.submission-loading'); if (l) l.textContent = 'Видео недоступно';
+  }
+}
 async function submitHomework() {
   const lesson = findLesson(state.current.lesson);
   const h = lessonRec(lesson.id).homework;
-  if (!state.pendingUpload) { toast('Сначала выбери файл со слайдом.'); return; }
+  const final = lesson.id === 5;
+  if (!state.pendingUpload) { toast(final ? 'Сначала выбери презентацию: PPTX или PDF.' : 'Сначала выбери файл со слайдом.'); return; }
+  if (final && !state.pendingVideo) { toast('Добавь видео выступления — без него финал не принять.'); return; }
   const studentName = student ? student.name : 'Ученик';
   const studentId = student ? student.id : '';
   const note = (document.getElementById('hwFileNote')?.value || '').trim();
   const upload = state.pendingUpload;
+  const video = final ? state.pendingVideo : null;
   if (CURATOR_API()) {
     try {
       const r = await fetch(`${CURATOR_API()}/api/submit`, {
@@ -1220,7 +1304,10 @@ async function submitHomework() {
           note,
           file_name: upload.name,
           file_type: upload.type,
-          file_data: upload.dataUrl
+          file_data: upload.dataUrl,
+          video_name: video ? video.name : '',
+          video_type: video ? video.type : '',
+          video_data: video ? video.dataUrl : ''
         })
       });
       const data = await r.json();
@@ -1229,13 +1316,15 @@ async function submitHomework() {
         id: data.id, remoteId: data.id, remote: true,
         student: studentName, studentId, fileName: upload.name,
         fileType: upload.type, fileSize: upload.size,
+        videoName: video ? video.name : '', videoType: video ? video.type : '', videoSize: video ? video.size : 0,
         note, status: data.status || 'pending', feedback: '', submittedAt: new Date().toISOString(), reviewedAt: null
       };
       state.pendingUpload = null;
+      state.pendingVideo = null;
       markAutoTask(lesson.id, 'submit');
       saveProgress();
       render();
-      toast('Работа отправлена куратору. ИИ проверит её автоматически.');
+      toast(final ? 'Финальная работа отправлена. Куратор проверит презентацию и видео по рубрике.' : 'Работа отправлена куратору. ИИ проверит её автоматически.');
       scheduleRemotePoll(lesson.id, 800);
       return;
     } catch (e) {
@@ -1244,27 +1333,35 @@ async function submitHomework() {
     }
   }
   const id = `hw-${lesson.id}-${Date.now()}`;
-  try { await saveCuratorFile(id, upload); }
-  catch (e) { toast('Не удалось сохранить файл в браузере. Попробуй файл поменьше.'); return; }
+  try {
+    await saveCuratorFile(id, upload);
+    if (video) await saveCuratorFile(id + '-video', video);
+  } catch (e) {
+    toast(final ? 'Не удалось сохранить видео в браузере. Запусти локального куратора или сожми видео.' : 'Не удалось сохранить файл в браузере. Попробуй файл поменьше.');
+    return;
+  }
   h.submission = {
     id, student: studentName, studentId, fileName: upload.name,
     fileType: upload.type, fileSize: upload.size,
+    videoId: video ? id + '-video' : '', videoName: video ? video.name : '', videoType: video ? video.type : '', videoSize: video ? video.size : 0,
     note, status: 'pending', feedback: '', submittedAt: new Date().toISOString(), reviewedAt: null
   };
   state.pendingUpload = null;
+  state.pendingVideo = null;
   markAutoTask(lesson.id, 'submit');
   saveProgress();
   render();
-  toast('Работа отправлена куратору. Следующее занятие откроется после проверки.');
+  toast(final ? 'Финальная работа сохранена. Куратор проверит презентацию и видео по рубрике.' : 'Работа отправлена куратору. Следующее занятие откроется после проверки.');
 }
 async function withdrawSubmission() {
   const lesson = findLesson(state.current.lesson);
   const h = lessonRec(lesson.id).homework;
   const sub = h.submission;
   if (sub?.remoteId) await deleteRemoteSubmission(sub);
-  if (sub) deleteCuratorFile(sub.id);
+  if (sub) { deleteCuratorFile(sub.id); if (sub.videoId) deleteCuratorFile(sub.videoId); }
   h.submission = null;
   state.pendingUpload = null;
+  state.pendingVideo = null;
   saveProgress();
   render();
   toast('Работа отозвана. Можно сдать новую.');
@@ -1274,9 +1371,10 @@ async function replaceSubmission() {
   const h = lessonRec(lesson.id).homework;
   const sub = h.submission;
   if (sub?.remoteId) await deleteRemoteSubmission(sub);
-  if (sub) deleteCuratorFile(sub.id);
+  if (sub) { deleteCuratorFile(sub.id); if (sub.videoId) deleteCuratorFile(sub.videoId); }
   h.submission = null;
   state.pendingUpload = null;
+  state.pendingVideo = null;
   saveProgress();
   render();
 }
@@ -1404,6 +1502,10 @@ window.addEventListener('message', (e) => {
   const iframe = document.getElementById('trainerFrame');
   if (!iframe || e.source !== iframe.contentWindow) return;
   const data = e.data || {};
+  if (data.type === 'trainer-resize') {
+    const height = Math.max(420, Math.min(4000, Number(data.height) || 0));
+    iframe.style.height = height + 'px';
+  }
   if (data.type === 'trainer-result') handleTrainerResult(data);
 });
 
@@ -1447,3 +1549,5 @@ function toast(text) {
   if (last && findLesson(last.lesson)) openLocation(last, false);
   else openStart(false);
 })();
+
+

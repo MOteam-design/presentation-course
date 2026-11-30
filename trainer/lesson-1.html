@@ -99,7 +99,7 @@ body.embed[data-screen="level3"] .l3-grid{margin-top:12px}
 .zoom-hint{font-size:12px;color:var(--muted)}
 .zoom-close{position:absolute;right:10px;top:8px;width:30px;height:30px;border:0;border-radius:50%;background:#F1F5F9;color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
 .zoom-content{display:flex;align-items:center;justify-content:center;background:#F8FAFC;border-radius:12px;padding:10px;min-height:160px}
-.zoom-content .slide{width:min(100%,860px);height:auto;max-height:64vh;aspect-ratio:16/9}
+.zoom-content .slide{width:min(100%,860px,calc((100vh - 170px) * 16 / 9));height:auto;max-height:calc(100vh - 170px);aspect-ratio:16/9}
 .zoom-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 body.zoom-open{overflow:hidden}
 @media (max-width:560px){.zoom-content .slide{max-height:52vh}.zoom-actions .btn{width:100%}}
@@ -214,6 +214,7 @@ body.zoom-open{overflow:hidden}
 /* уровень I */
 .principles{list-style:none;margin:20px 0 0;padding:8px 22px;counter-reset:p;display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
 .principles li{display:flex;gap:14px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed #E2E8F0;font-size:15.5px}
+.principles li small{display:block;margin-top:2px;color:#64748B;font-size:12.5px;line-height:1.35}
 .principles li:last-child{border-bottom:none}
 .pn{flex:none;width:32px;height:32px;border-radius:50%;background:var(--accent);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:15px}
 
@@ -340,6 +341,18 @@ const PRINCIPLES = [
   'Оставьте поля и свободное место.',
   'Выровняйте объекты по одной линии.',
   'Один шрифт и 2–3 цвета на всю презентацию.'
+];
+const PRINCIPLE_TEXTS = [
+  'Если мыслей две — раздели на два слайда.',
+  'Не «Наш проект», а «Проект сэкономит 40 литров воды».',
+  'Больше — это документ. Сокращай текст, а не шрифт.',
+  'Схема или диаграмма показывает связи. Список — только если без него нельзя, до трёх пунктов.',
+  'Белый или однотонный фон. Фон не спорит с текстом.',
+  'Текст и фото — отдельно. На фото — только на пустом месте.',
+  'Рамка, тень и 3D добавляют шум, а не красоту.',
+  'Поля — это воздух. Не прижимай текст к краю.',
+  'Одна линия и одинаковые отступы.',
+  'Один шрифт, 2–3 цвета и единый стиль.'
 ];
 
 const QUIZ = [
@@ -574,7 +587,7 @@ function renderLevel1() {
     <h1>10 принципов слайда</h1>
     <p class="sub">Прочитай список — дальше проверим каждый принцип на примерах.</p>
     <ol class="principles card">
-      ${PRINCIPLES.map((p,i) => `<li><span class="pn">${i+1}</span><span>${p}</span></li>`).join('')}
+      ${PRINCIPLES.map((p,i) => `<li><span class="pn">${i+1}</span><span><b>${p}</b><small>${PRINCIPLE_TEXTS[i]}</small></span></li>`).join('')}
     </ol>
     <div class="footer">
       <span class="hint">10 принципов · 2 минуты</span>
@@ -919,7 +932,16 @@ if (hash === 'level1' || hash === 'level2' || hash === 'level3') {
 } else if (restoreResume()) {
   render();
 }
-</script>
+function postTrainerHeight(){
+  if (!EMBED) return;
+  const h = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+  try { parent.postMessage({type:'trainer-resize', height:h}, '*'); } catch(e) {}
+}
+if (EMBED) {
+  new ResizeObserver(() => requestAnimationFrame(postTrainerHeight)).observe(app);
+  window.addEventListener('load', postTrainerHeight);
+  requestAnimationFrame(postTrainerHeight);
+}</script>
 </body>
 </html>
 
