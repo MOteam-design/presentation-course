@@ -424,7 +424,7 @@
           id: 'l5-m2',
           title: 'Анимация и шаблоны',
           duration: '0:50',
-          video: 'assets/videos/l5-m2.mp4?v=3',
+          video: 'assets/videos/l5-m2.mp4?v=4',
           poster: 'assets/posters/l5-m2.jpg',
           summary: 'Плавный переход на 0,5–1 секунды, эффект по смыслу, один шаблон и содержание, которое принадлежит тебе.',
           points: [
@@ -491,6 +491,7 @@
     }
   ]
 };
+
 
 
 
