@@ -226,7 +226,7 @@
           id: 'l2-m1',
           title: 'Заголовок-мысль',
           duration: '1:23',
-          video: 'assets/videos/l2-m1.mp4',
+          video: 'assets/videos/l2-m1.mp4?v=3',
           poster: 'assets/posters/l2-m1.jpg',
           summary: 'Тема или мысль, глагол помогает, но не обязателен, и ориентир 6–8 слов.',
           points: [
@@ -240,7 +240,7 @@
           id: 'l2-m2',
           title: 'Заголовок-оформление',
           duration: '0:59',
-          video: 'assets/videos/l2-m2.mp4?v=2',
+          video: 'assets/videos/l2-m2.mp4?v=3',
           poster: 'assets/posters/l2-m2.jpg',
           summary: 'Слева, без точки, без Каждого Слова С Заглавной, контраст и одинаковое место на всех слайдах.',
           points: [
@@ -409,7 +409,7 @@
           id: 'l5-m1',
           title: 'Как выступать',
           duration: '0:53',
-          video: 'assets/videos/l5-m1.mp4',
+          video: 'assets/videos/l5-m1.mp4?v=3',
           poster: 'assets/posters/l5-m1.jpg',
           summary: 'Не читать со слайда, 30–40 секунд на слайд, история, пауза и репетиция. Финал — 3–4 минуты.',
           points: [
@@ -424,7 +424,7 @@
           id: 'l5-m2',
           title: 'Анимация и шаблоны',
           duration: '0:50',
-          video: 'assets/videos/l5-m2.mp4',
+          video: 'assets/videos/l5-m2.mp4?v=3',
           poster: 'assets/posters/l5-m2.jpg',
           summary: 'Плавный переход на 0,5–1 секунды, эффект по смыслу, один шаблон и содержание, которое принадлежит тебе.',
           points: [
@@ -491,6 +491,7 @@
     }
   ]
 };
+
 
 
 
