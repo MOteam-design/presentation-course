@@ -136,7 +136,9 @@ function homeworkApproved(lessonId) {
 }
 function homeworkDone(lessonId) {
   const rec = lessonRec(lessonId).homework;
-  if (Number(lessonId) <= 3) return !!rec.done;
+  const lesson = findLesson(lessonId);
+  const selfCheck = Number(lessonId) <= 3 || (lesson && lesson.homework.curator === false);
+  if (selfCheck) return !!rec.done || homeworkApproved(lessonId);
   return !!rec.done && homeworkApproved(lessonId);
 }
 function lessonStats(lesson) {
@@ -327,6 +329,7 @@ function renderProgress() {
 
 function renderHero(lesson) {
   const stats = lessonStats(lesson);
+  const selfCheck = lesson.id <= 3 || lesson.homework.curator === false;
   const minisLabel = lesson.minis.length === 1 ? '1 мини-лекция' : `${lesson.minis.length} мини-лекции`;
   return `<div class="lesson-hero" style="--lesson-color:${lesson.color}">
     <div class="hero-kicker">Занятие ${lesson.num} · ${esc(lesson.title)}</div>
@@ -335,7 +338,7 @@ function renderHero(lesson) {
     <div class="hero-meta">
       <span class="chip">${minisLabel}</span>
       <span class="chip ${trainerPassed(lesson.id) ? 'good' : ''}">${trainerPassed(lesson.id) ? 'Тренажёр пройден' : 'Тренажёр'}</span>
-      <span class="chip ${homeworkDone(lesson.id) ? 'good' : ''}">${lesson.id <= 3 ? (homeworkDone(lesson.id) ? 'Самопроверка пройдена' : 'Домашнее задание') : homeworkApproved(lesson.id) ? 'ДЗ проверено' : homeworkSubmission(lesson.id) ? (homeworkSubmission(lesson.id).status === 'revise' ? 'ДЗ на доработке' : 'ДЗ на проверке') : 'Домашнее задание'}</span>
+      <span class="chip ${homeworkDone(lesson.id) ? 'good' : ''}">${selfCheck ? (homeworkDone(lesson.id) ? 'Самопроверка пройдена' : 'Домашнее задание') : homeworkApproved(lesson.id) ? 'ДЗ проверено' : homeworkSubmission(lesson.id) ? (homeworkSubmission(lesson.id).status === 'revise' ? 'ДЗ на доработке' : 'ДЗ на проверке') : 'Домашнее задание'}</span>
       <span class="chip">${stats.done} из ${stats.total} разделов</span>
     </div>
     <p class="hero-note">${esc(lesson.description)}</p>
@@ -378,7 +381,7 @@ function renderContentStart() {
     <div class="start-outcomes">
       <div class="start-outcome"><span class="outcome-num">01</span><h3>7 слайдов</h3><p>Семь слайдов, которые складываются в одну историю.</p></div>
       <div class="start-outcome"><span class="outcome-num">02</span><h3>3–4 минуты</h3><p>Выступление, которое не читают со слайда.</p></div>
-      <div class="start-outcome"><span class="outcome-num">03</span><h3>Разбор куратора</h3><p>Что уже хорошо и что стоит улучшить.</p></div>
+      <div class="start-outcome"><span class="outcome-num">03</span><h3>Разбор куратора</h3><p>Что уже хорошо и что улучшить — в семейной группе.</p></div>
     </div>
 
     <div class="start-steps">
@@ -1117,7 +1120,7 @@ function renderHomework(lesson) {
   const doneCount = lesson.homework.tasks.filter((_, i) => h.tasks[i]).length;
   const all = doneCount === lesson.homework.tasks.length;
   const approved = homeworkApproved(lesson.id);
-  const deck = lesson.id >= 4;
+  const deck = lesson.id >= 4 && lesson.homework.curator !== false;
   const final = lesson.id === 5;
   const canProceed = deck ? all && approved : all;
   const good = deck ? approved : all;
@@ -1156,7 +1159,7 @@ function renderHomework(lesson) {
     </div>` : ''}
     ${lesson.homework.designTemplate ? `<a class="hw-link" href="${esc(lesson.homework.designTemplate)}" download data-topic-template="${lesson.id}">Пустой шаблон для своей презентации (PPTX)</a>` : ''}
     ${lesson.homework.template ? `<a class="hw-link" href="${esc(lesson.homework.template)}" download>Справочная информация и подсказка — посмотри ещё раз, если забыл, как делать (Word)</a>` : ''}
-    ${deck ? renderCuratorBox(lesson) : `<div class="self-check card"><b>Самопроверка</b><p>На этом занятии куратор не проверяет. Отметь все пункты чек-листа — и можно идти дальше.</p></div>`}
+    ${deck ? renderCuratorBox(lesson) : `<div class="self-check card"><b>Самопроверка</b><p>${esc(lesson.homework.selfCheckNote || 'На этом занятии куратор не проверяет. Отметь все пункты чек-листа — и можно идти дальше.')}</p></div>`}
     <div class="section-nav">
       <span class="hint">${nextHint}</span>
       <div class="row">
