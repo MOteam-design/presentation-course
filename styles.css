@@ -236,6 +236,9 @@ img{max-width:100%}
 .notes label{display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:5px}
 .notes textarea{width:100%;min-height:96px;resize:vertical;border:1px solid var(--line-strong);border-radius:12px;padding:11px 12px;font:inherit;font-size:13.5px;color:var(--ink);background:#fff}
 .notes textarea:focus{outline:2px solid #99F6E4;border-color:var(--accent)}
+.self-check{margin-top:16px;background:#F0FDFA;border:1px solid #99F6E4;border-radius:14px;padding:14px 16px}
+.self-check b{display:block;font-size:14px;margin-bottom:4px}
+.self-check p{margin:0;color:#475569;font-size:13.5px;line-height:1.45}
 .hw-rubric{margin-top:18px;border:1px solid #BAE6FD;background:#F0F9FF;border-radius:16px;padding:16px}
 .hw-rubric-head h3{margin:2px 0 5px;font-size:20px}
 .hw-rubric-head p{margin:0;color:#475569;font-size:13.5px}

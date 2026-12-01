@@ -135,7 +135,9 @@ function homeworkApproved(lessonId) {
   return !!(s && s.status === 'approved');
 }
 function homeworkDone(lessonId) {
-  return !!lessonRec(lessonId).homework.done && homeworkApproved(lessonId);
+  const rec = lessonRec(lessonId).homework;
+  if (Number(lessonId) <= 3) return !!rec.done;
+  return !!rec.done && homeworkApproved(lessonId);
 }
 function lessonStats(lesson) {
   const r = lessonRec(lesson.id);
@@ -306,7 +308,7 @@ function nextStepLabel() {
     const mini = lesson.minis.find(m => !r.minis[m.id]?.done);
     if (mini) return `занятие ${lesson.num} · мини-лекция «${mini.title}»`;
     if (!r.trainer.passed) return `занятие ${lesson.num} · тренажёр`;
-    if (!homeworkApproved(lesson.id)) return `занятие ${lesson.num} · домашнее задание`;
+    if (!homeworkDone(lesson.id)) return `занятие ${lesson.num} · домашнее задание`;
   }
   return '';
 }
@@ -333,7 +335,7 @@ function renderHero(lesson) {
     <div class="hero-meta">
       <span class="chip">${minisLabel}</span>
       <span class="chip ${trainerPassed(lesson.id) ? 'good' : ''}">${trainerPassed(lesson.id) ? 'Тренажёр пройден' : 'Тренажёр'}</span>
-      <span class="chip ${homeworkDone(lesson.id) ? 'good' : ''}">${homeworkApproved(lesson.id) ? 'ДЗ проверено' : homeworkSubmission(lesson.id) ? (homeworkSubmission(lesson.id).status === 'revise' ? 'ДЗ на доработке' : 'ДЗ на проверке') : 'Домашнее задание'}</span>
+      <span class="chip ${homeworkDone(lesson.id) ? 'good' : ''}">${lesson.id <= 3 ? (homeworkDone(lesson.id) ? 'Самопроверка пройдена' : 'Домашнее задание') : homeworkApproved(lesson.id) ? 'ДЗ проверено' : homeworkSubmission(lesson.id) ? (homeworkSubmission(lesson.id).status === 'revise' ? 'ДЗ на доработке' : 'ДЗ на проверке') : 'Домашнее задание'}</span>
       <span class="chip">${stats.done} из ${stats.total} разделов</span>
     </div>
     <p class="hero-note">${esc(lesson.description)}</p>
@@ -368,7 +370,7 @@ function renderContentStart() {
           <img class="poster-avatar av-sketch" src="assets/characters/sketch.jpg" alt="">
         </div>
         <div class="poster-tile poster-slides"><b>07</b><span>слайдов</span></div>
-        <div class="poster-tile poster-time"><b>2:00</b><span>выступление</span></div>
+        <div class="poster-tile poster-time"><b>3–4</b><span>минуты</span></div>
         <div class="poster-spark">✦</div>
       </div>
     </div>
@@ -381,7 +383,7 @@ function renderContentStart() {
 
     <div class="start-steps">
       <h2>Как это будет</h2>
-      <div class="start-step"><b>1</b><div><h3>Смотри короткие видео</h3><p>1–3 минуты: одна мысль, один пример, без воды.</p></div></div>
+      <div class="start-step"><b>1</b><div><h3>Смотри короткие видео</h3><p>Около минуты: одна мысль, один пример, без воды.</p></div></div>
       <div class="start-step"><b>2</b><div><h3>Тренируйся на плохих слайдах</h3><p>Выбирай лучший вариант и находи ошибки. Ошибка — не страшно: сразу увидишь, как надо.</p></div></div>
       <div class="start-step"><b>3</b><div><h3>Собирай свою презентацию</h3><p>После каждого занятия — один шаг домашки. К финалу — готовая презентация и выступление.</p></div></div>
     </div>
@@ -963,6 +965,7 @@ function renderCuratorBox(lesson) {
   const revise = status === 'revise';
   const failed = status === 'error';
   const canUpload = !sub || revise || failed;
+  const deck = lesson.id >= 4;
   const final = lesson.id === 5;
   const uploadPreview = state.pendingUpload
     ? `<div class="upload-preview">${state.pendingUpload.dataUrl && String(state.pendingUpload.type).startsWith('image/') ? `<img src="${state.pendingUpload.dataUrl}" alt="Выбранный слайд">` : ''}<b>${esc(state.pendingUpload.name)}</b><small>${Math.round(state.pendingUpload.size / 1024)} КБ</small></div>`
@@ -972,8 +975,8 @@ function renderCuratorBox(lesson) {
     : '';
   return `<div class="curator-card ${statusClass(status)}">
     <div class="curator-head">
-      <div><span class="curator-badge">Куратор</span><h3>${final ? 'Сдай финальную работу' : 'Сдай слайд на проверку'}</h3>
-      <p>${final ? 'Куратор оценит презентацию и выступление по четырём критериям: мысль и структура, заголовки и текст, визуальные доказательства, подача.' : 'Куратор посмотрит, совпадает ли работа с темой занятия, и напишет, что хорошо, а что улучшить.'}</p></div>
+      <div><span class="curator-badge">Куратор</span><h3>${final ? 'Сдай финальную работу' : 'Сдай презентацию на проверку'}</h3>
+      <p>${final ? 'Куратор оценит презентацию и выступление по четырём критериям: мысль и структура, заголовки и текст, визуальные доказательства, подача.' : 'Куратор оценит все 7 слайдов по трём критериям: мысль и структура, заголовки и текст, визуальные доказательства.'}</p></div>
       <span class="curator-status ${statusClass(status)}">${status === 'new' ? 'Не сдано' : statusText(status)}</span>
     </div>
     ${sub ? `<div class="submission-box">
@@ -989,13 +992,13 @@ function renderCuratorBox(lesson) {
     </div>` : ''}
     ${canUpload ? `<div class="upload-box">
       ${revise ? '<p class="upload-hint">Исправь работу и прикрепи новые файлы.</p>' : ''}
-      ${final ? '<p class="upload-hint">Нужны оба файла: презентация и видео выступления.</p>' : ''}
+      ${final ? '<p class="upload-hint">Нужны оба файла: презентация и видео выступления.</p>' : '<p class="upload-hint">Нужна полная презентация: все 7 слайдов одним файлом.</p>'}
       ${!CURATOR_API() ? '<p class="upload-hint upload-warning">Это публичная версия сайта. Работа сохранится только в этом браузере — куратор увидит её при сдаче через локальный мостик.</p>' : ''}
       <p class="upload-student">Работа уйдёт от имени <b>${esc(student ? student.name : 'Ученик')}</b> · № ${esc(student ? student.id : '—')}</p>
       <label class="upload-zone" for="hwFile">
-        <input type="file" id="hwFile" accept="${final ? '.pptx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'image/*,.pdf'}" hidden>
+        <input type="file" id="hwFile" accept="${deck ? '.pptx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'image/*,.pdf'}" hidden>
         <span class="upload-plus">＋</span>
-        <span><b>${final ? 'Презентация: PPTX или PDF' : 'Выбери фото или PDF'}</b><small>${final ? 'Все 7 слайдов · до 20 МБ' : 'Слайд, скриншот или готовая работа · до 12 МБ'}</small></span>
+        <span><b>${deck ? 'Презентация: PPTX или PDF' : 'Выбери фото или PDF'}</b><small>${deck ? 'Все 7 слайдов · до 20 МБ' : 'Слайд, скриншот или готовая работа · до 12 МБ'}</small></span>
       </label>
       <div id="uploadPreview">${uploadPreview}</div>
       ${final ? `<label class="upload-zone upload-zone-video" for="hwVideo">
@@ -1005,9 +1008,9 @@ function renderCuratorBox(lesson) {
       </label>
       <div id="videoPreview">${videoPreview}</div>` : ''}
       <div class="upload-fields">
-        <textarea id="hwFileNote" class="curator-note" maxlength="500" placeholder="${final ? 'Что важно проверить? Например: «Я не уверен, что вывод звучит как действие»' : 'Что важно проверить? Например: «Я не уверен, что заголовок — мысль»'}">${esc(sub && sub.note ? sub.note : '')}</textarea>
+        <textarea id="hwFileNote" class="curator-note" maxlength="500" placeholder="${deck ? 'Что важно проверить? Например: «Я не уверен, что вывод звучит как действие»' : 'Что важно проверить? Например: «Я не уверен, что заголовок — мысль»'}">${esc(sub && sub.note ? sub.note : '')}</textarea>
       </div>
-      <button class="btn primary" data-action="submitHomework">${final ? 'Отправить финальную работу →' : 'Отправить куратору →'}</button>
+      <button class="btn primary" data-action="submitHomework">${final ? 'Отправить финальную работу →' : deck ? 'Отправить презентацию →' : 'Отправить куратору →'}</button>
     </div>` : ''}
   </div>`;
 }
@@ -1039,7 +1042,7 @@ function renderTopicChoices(lesson) {
       return `<div class="topics-block topics-chosen">
         <div class="topics-head">
           <div><div class="eyebrow">Шаг 1 · тема</div><h3>Тема выбрана</h3>
-          <p>Осталось скачать шаблон и оформить два слайда. Передумал — нажми «Сменить тему».</p></div>
+          <p>Осталось скачать пример, собрать информацию и оформить титул. Передумал — нажми «Сменить тему».</p></div>
           <button class="btn small ghost" data-action="changeTopic">Сменить тему</button>
         </div>
         <div class="topics-chosen-grid">
@@ -1048,15 +1051,15 @@ function renderTopicChoices(lesson) {
             <h4>${esc(title)}</h4>
             <p class="topic-hook">${esc(hook)}</p>
             <div class="topic-actions">
-              <a class="btn small primary" href="${esc(template)}" download data-topic-template="${lesson.id}">Скачать шаблон →</a>
+              <a class="btn small primary" href="${esc(template)}" download data-topic-template="${lesson.id}">Скачать пример →</a>
             </div>
           </article>
           <aside class="hw-next">
             <div class="eyebrow">Что дальше</div>
             <ol class="hw-next-list">
-              <li>Скачай шаблон.</li>
-              <li>Оформи два слайда: титул и главную мысль.</li>
-              <li>Отметь пункты и прикрепи работу.</li>
+              <li>Скачай пример темы.</li>
+              <li>Собери информацию и продумай структуру.</li>
+              <li>Оформи титул и отметь пункты.</li>
             </ol>
             <button class="btn small ghost" data-action="scrollChecklist">К чек-листу ↓</button>
           </aside>
@@ -1089,7 +1092,7 @@ function renderTopicChoices(lesson) {
         <p class="topic-example">${esc(t.example)}</p>
         <div class="topic-actions">
           <button class="btn small primary" data-action="chooseTopic" data-topic-id="${esc(t.id)}">Выбрать</button>
-          <a class="topic-download" href="${esc(t.template)}" download data-topic-template="${lesson.id}">↓ Скачать шаблон</a>
+          <a class="topic-download" href="${esc(t.template)}" download data-topic-template="${lesson.id}">↓ Скачать пример</a>
         </div>
       </article>`).join('')}
       ${hw.ownTopic ? `<article class="topic-card topic-own">
@@ -1114,20 +1117,31 @@ function renderHomework(lesson) {
   const doneCount = lesson.homework.tasks.filter((_, i) => h.tasks[i]).length;
   const all = doneCount === lesson.homework.tasks.length;
   const approved = homeworkApproved(lesson.id);
+  const deck = lesson.id >= 4;
   const final = lesson.id === 5;
-  const canProceed = all && approved;
+  const canProceed = deck ? all && approved : all;
+  const good = deck ? approved : all;
   let nextHint = 'Отметь все пункты, когда закончишь.';
-  if (all && !sub) nextHint = 'Осталось сдать слайд куратору.';
-  else if (sub && ['pending', 'reviewing', 'ready'].includes(sub.status)) nextHint = sub.status === 'ready' ? 'ИИ проверил работу. Ждёт подтверждения куратора.' : 'Работа у куратора. Следующее занятие откроется после проверки.';
-  else if (sub && sub.status === 'revise') nextHint = 'Куратор вернул работу с комментариями — исправь и отправь снова.';
-  else if (sub && sub.status === 'error') nextHint = 'ИИ не смог проверить файл — попробуй другое фото или отправь работу заново.';
-  else if (approved && !all) nextHint = 'Работа проверена. Осталось отметить все пункты домашки.';
-  else if (approved) nextHint = 'Работа проверена. Можно двигаться дальше.';
+  if (!deck) {
+    nextHint = all ? 'Чек-лист заполнен. Можно идти дальше.' : 'Отметь все пункты — и можно идти дальше.';
+  } else if (all && !sub) {
+    nextHint = final ? 'Осталось сдать презентацию и видео.' : 'Осталось сдать полную презентацию куратору.';
+  } else if (sub && ['pending', 'reviewing', 'ready'].includes(sub.status)) {
+    nextHint = sub.status === 'ready' ? 'ИИ проверил работу. Ждёт подтверждения куратора.' : 'Работа у куратора. Следующее занятие откроется после проверки.';
+  } else if (sub && sub.status === 'revise') {
+    nextHint = 'Куратор вернул работу с комментариями — исправь и отправь снова.';
+  } else if (sub && sub.status === 'error') {
+    nextHint = 'ИИ не смог проверить файл — попробуй другой файл или отправь работу заново.';
+  } else if (approved && !all) {
+    nextHint = 'Работа проверена. Осталось отметить все пункты домашки.';
+  } else if (approved) {
+    nextHint = 'Работа проверена. Можно двигаться дальше.';
+  }
   return `<section class="section">
     <div class="section-head">
       <div><div class="eyebrow">Домашнее задание · занятие ${lesson.num}</div><h2>${esc(lesson.homework.intro)}</h2>
       <p>Отмечай пункты по мере выполнения.</p></div>
-      <span class="chip ${approved ? 'good' : ''}">${doneCount} из ${lesson.homework.tasks.length}${sub ? ' · ' + statusText(sub.status) : ''}</span>
+      <span class="chip ${good ? 'good' : ''}">${doneCount} из ${lesson.homework.tasks.length}${sub ? ' · ' + statusText(sub.status) : ''}</span>
     </div>
     ${renderTopicChoices(lesson)}
     <div class="hw-checklist" id="hwChecklist">
@@ -1137,11 +1151,12 @@ function renderHomework(lesson) {
       </label>`).join('')}
     </div>
     ${lesson.homework.rubric ? `<div class="hw-rubric">
-      <div class="hw-rubric-head"><div class="eyebrow">Как оценят финал</div><h3>Прозрачные критерии</h3><p>Проверь себя до сдачи: 1 — нужно доработать, 2 — получилось, 3 — получилось отлично.</p></div>
+      <div class="hw-rubric-head"><div class="eyebrow">${final ? 'Как оценят финал' : 'Как оценят презентацию'}</div><h3>Прозрачные критерии</h3><p>Проверь себя до сдачи: 1 — нужно доработать, 2 — получилось, 3 — получилось отлично.</p></div>
       <div class="hw-rubric-grid">${lesson.homework.rubric.map(r => `<div class="rubric-card"><b>${esc(r.title)}</b><ol>${r.levels.map((l, i) => `<li><span>${i + 1}</span>${esc(l)}</li>`).join('')}</ol></div>`).join('')}</div>
     </div>` : ''}
+    ${lesson.homework.designTemplate ? `<a class="hw-link" href="${esc(lesson.homework.designTemplate)}" download data-topic-template="${lesson.id}">Пустой шаблон для своей презентации (PPTX)</a>` : ''}
     ${lesson.homework.template ? `<a class="hw-link" href="${esc(lesson.homework.template)}" download>Справочная информация и подсказка — посмотри ещё раз, если забыл, как делать (Word)</a>` : ''}
-    ${renderCuratorBox(lesson)}
+    ${deck ? renderCuratorBox(lesson) : `<div class="self-check card"><b>Самопроверка</b><p>На этом занятии куратор не проверяет. Отметь все пункты чек-листа — и можно идти дальше.</p></div>`}
     <div class="section-nav">
       <span class="hint">${nextHint}</span>
       <div class="row">
@@ -1157,13 +1172,14 @@ function renderHomework(lesson) {
 }
 
 function attachHomeworkEvents(lesson) {
+  const deck = lesson.id >= 4;
   const final = lesson.id === 5;
   const file = document.getElementById('hwFile');
   if (file) {
     file.addEventListener('change', async () => {
       const f = file.files && file.files[0];
       if (!f) return;
-      const limitMb = final ? 20 : 12;
+      const limitMb = deck ? 20 : 12;
       if (f.size > limitMb * 1024 * 1024) { toast(`Файл больше ${limitMb} МБ. Сожми файл или сделай PDF поменьше.`); file.value = ''; return; }
       try {
         const dataUrl = await readFileAsDataURL(f);
@@ -1176,7 +1192,7 @@ function attachHomeworkEvents(lesson) {
         state.pendingUpload = { name: f.name, type, size: f.size, dataUrl };
         const box = document.getElementById('uploadPreview');
         if (box) box.innerHTML = `<div class="upload-preview">${String(type).startsWith('image/') ? `<img src="${dataUrl}" alt="Выбранный слайд">` : ''}<b>${esc(f.name)}</b><small>${fileKind(type)} · ${Math.round(f.size / 1024)} КБ</small></div>`;
-        toast(final ? 'Презентация выбрана. Теперь добавь видео выступления.' : 'Файл выбран. Добавь комментарий и отправь куратору.');
+        toast(final ? 'Презентация выбрана. Теперь добавь видео выступления.' : deck ? 'Презентация выбрана. Можно отправлять куратору.' : 'Файл выбран. Добавь комментарий и отправь куратору.');
       } catch (e) { toast('Не получилось прочитать файл. Попробуй ещё раз.'); }
     });
   }
@@ -1284,8 +1300,9 @@ async function hydrateSubmissionVideo(el) {
 async function submitHomework() {
   const lesson = findLesson(state.current.lesson);
   const h = lessonRec(lesson.id).homework;
+  const deck = lesson.id >= 4;
   const final = lesson.id === 5;
-  if (!state.pendingUpload) { toast(final ? 'Сначала выбери презентацию: PPTX или PDF.' : 'Сначала выбери файл со слайдом.'); return; }
+  if (!state.pendingUpload) { toast(deck ? 'Сначала выбери презентацию: PPTX или PDF.' : 'Сначала выбери файл со слайдом.'); return; }
   if (final && !state.pendingVideo) { toast('Добавь видео выступления — без него финал не принять.'); return; }
   const studentName = student ? student.name : 'Ученик';
   const studentId = student ? student.id : '';
@@ -1326,7 +1343,7 @@ async function submitHomework() {
       markAutoTask(lesson.id, 'submit');
       saveProgress();
       render();
-      toast(final ? 'Финальная работа отправлена. Куратор проверит презентацию и видео по рубрике.' : 'Работа отправлена куратору. ИИ проверит её автоматически.');
+      toast(final ? 'Финальная работа отправлена. Куратор проверит презентацию и видео по рубрике.' : deck ? 'Презентация отправлена. Куратор проверит все 7 слайдов по рубрике.' : 'Работа отправлена куратору. ИИ проверит её автоматически.');
       scheduleRemotePoll(lesson.id, 800);
       return;
     } catch (e) {
@@ -1353,7 +1370,7 @@ async function submitHomework() {
   markAutoTask(lesson.id, 'submit');
   saveProgress();
   render();
-  toast(final ? 'Финальная работа сохранена. Куратор проверит презентацию и видео по рубрике.' : 'Работа отправлена куратору. Следующее занятие откроется после проверки.');
+  toast(final ? 'Финальная работа сохранена. Куратор проверит презентацию и видео по рубрике.' : deck ? 'Презентация сохранена. Куратор проверит все 7 слайдов по рубрике.' : 'Работа отправлена куратору. Следующее занятие откроется после проверки.');
 }
 async function withdrawSubmission() {
   const lesson = findLesson(state.current.lesson);
@@ -1551,5 +1568,6 @@ function toast(text) {
   if (last && findLesson(last.lesson)) openLocation(last, false);
   else openStart(false);
 })();
+
 
 
